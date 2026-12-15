@@ -232,7 +232,7 @@ const sb = createClient(
 
 /* ---------- Options (same as the earlier prototype) ---------- */
 const TYPES = ['بيت', 'أرض', 'شاليه'];
-const FLOORS = ['١ دور', '١ ونصف دور', '٢ دور', '٢ ونصف دور', '٣ أدوار', '٣ وربع دور'];
+const FLOORS = ['١ دور', '١ ونصف دور', '٢ دور', '٢ وربع دور', '٢ ونصف دور', '٣ أدوار', '٣ وربع دور'];
 const YESNO = ['نعم', 'لا'];
 const APT = ['فقط الأدوار العليا', 'كامل المنزل'];
 const PARKING = Array.from({ length: 15 }, (_, i) => String(i + 1));
@@ -966,6 +966,7 @@ function parseText(raw) {
   if (new RegExp(D3 + 'و\\s*ربع').test(text)) out.floors = '٣ وربع دور';
   else if (/(3|ثلاث[ةه]?)\s*([اأ]دوار|ادور|[اأ]داور|طوابق)/.test(text)) out.floors = '٣ أدوار';
   else if (/(2|دورين)\s*([اأ]دوار\s*)?و\s*(نص|نصف)/.test(text)) out.floors = '٢ ونصف دور';
+  else if (/(2|دورين)\s*([اأ]دوار\s*)?و\s*ربع/.test(text)) out.floors = '٢ وربع دور';
   else if (/(دورين|2\s*[أا]دوار|2\s*دور)/.test(text)) out.floors = '٢ دور';
   else if (/(دور\s*([اأ]رضي\s*)?و\s*(نص|نصف)|1\s*ونص)/.test(text)) out.floors = '١ ونصف دور';
   else if (/(دور\s*واحد|1\s*دور)/.test(text)) out.floors = '١ دور';
