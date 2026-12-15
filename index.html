@@ -96,8 +96,8 @@
   .tabs { flex: 1; display: flex; height: 58px; padding: 5px; border-radius: var(--pill); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px var(--glass-edge); }
   .tab { flex: 1; background: none; border: 0; color: var(--body); font-size: 15px; font-weight: 600; border-radius: var(--pill); }
   .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
-  .tab .count { font-weight: 500; margin-right: 6px; }
-  .dock #new-btn { width: auto; flex: none; min-height: 58px; padding: 0 22px; font-size: 16px; font-weight: 700; box-shadow: 0 10px 40px var(--glow); }
+  .dock #new-btn { width: 58px; flex: none; min-height: 58px; padding: 0; box-shadow: 0 10px 40px var(--glow); }
+  .dock #new-btn svg, .back svg { width: 26px; height: 26px; }
 
   /* List: graphite cards */
   .list { padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -111,7 +111,6 @@
   .row-body .price { grid-column: 2; grid-row: 1 / span 2; text-align: left; }
   .price { font-size: 17px; font-weight: 700; line-height: 1.3; }
   .price small { font-size: 12px; font-weight: 400; color: var(--body); }
-  .done-link { display: block; margin: 12px auto 0; background: var(--soft); border: 0; border-radius: var(--pill); min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 500; color: var(--body); }
   .empty { text-align: center; padding: 72px 24px; color: var(--body); }
   .empty strong { display: block; color: var(--ink); font-size: 22px; font-weight: 700; margin-bottom: 4px; }
 
@@ -126,19 +125,18 @@
   .btn-row { display: flex; gap: 12px; }
 
   /* Form */
-  .form { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 28px; }
+  .form { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 22px; }
   .form-bar { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 5px; border-radius: var(--pill); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px var(--glass-edge), 0 -16px 30px var(--paper); }
   .form-bar .btn { flex: 1; min-height: 50px; }
   .filled { box-shadow: inset 0 0 0 2px var(--ink); }
   .form-head h2 { font-size: 30px; font-weight: 700; line-height: 1.3; }
-  .back { background: none; border: 0; color: var(--ink); font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 22px; border-radius: var(--pill); }
+  .back { background: none; border: 0; color: var(--ink); font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 22px; border-radius: var(--pill); display: flex; align-items: center; }
   .back:active { background: var(--pressed); }
-  .paste { background: var(--soft); border-radius: var(--card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-  .paste h3 { font-size: 19px; font-weight: 700; }
-  .paste p { font-size: 14px; color: var(--body); }
+  .paste { background: var(--soft); border-radius: var(--card); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .paste .btn { min-height: 46px; font-size: 15px; }
   .paste textarea { background: var(--softer); }
   fieldset { border: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  legend { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  legend { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .full { grid-column: 1 / -1; }
   label { display: block; font-size: 13px; font-weight: 500; color: var(--body); margin-bottom: 6px; }
@@ -149,6 +147,18 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--pill); background: var(--soft); font-size: 14px; font-weight: 500; }
   .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .chips.one-line { flex-wrap: nowrap; gap: 6px; }
+  .chips.one-line .chip { flex: 1; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+  .loc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .loc .chip { min-height: 0; padding: 10px 4px 8px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; line-height: 1.3; }
+  .loc svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .loc .st { fill: currentColor; stroke: none; }
+  .paci-row { display: flex; gap: 10px; align-items: center; }
+  .switch { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: var(--body); }
+  .switch input { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; padding: 0; border-radius: var(--pill); background: var(--softer); position: relative; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); transition: right .15s; }
+  .switch input:checked { background: var(--ink); }
+  .switch input:checked::after { right: 21px; }
   .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .photo { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--soft); }
   .photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -162,8 +172,13 @@
   .acts { position: absolute; top: 0; bottom: 0; display: flex; }
   .acts-end { right: 0; }
   .acts-start { left: 0; }
-  .act { width: 92px; border: 0; background: var(--softer); color: var(--ink); font-size: 15px; font-weight: 600; }
+  .act { width: 92px; border: 0; background: var(--softer); color: var(--ink); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .act svg { width: 26px; height: 26px; }
   .act-del { background: var(--ink); color: var(--paper); }
+  .act-wa { background: #25d366; color: #fff; }
+  .act-wa svg { width: 30px; height: 30px; }
+  .swipe.is-done .row > * { opacity: .4; }
+  .price-m { display: block; font-size: 11px; font-weight: 400; color: var(--mute); }
 
   /* Login */
   .login { padding: calc(80px + env(safe-area-inset-top)) 24px 24px; display: flex; flex-direction: column; gap: 16px; }
@@ -203,11 +218,11 @@
     <main id="view-profile" class="hidden"></main>
 
     <div class="dock" id="dock">
+      <button class="btn" type="button" id="new-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <div class="tabs" role="tablist">
-        <button class="tab" role="tab" data-tab="offer">العروض<span class="count num" id="count-offer"></span></button>
-        <button class="tab" role="tab" data-tab="request">الطلبات<span class="count num" id="count-request"></span></button>
+        <button class="tab" role="tab" data-tab="offer">العروض</button>
+        <button class="tab" role="tab" data-tab="request">الطلبات</button>
       </div>
-      <button class="btn" type="button" id="new-btn"></button>
     </div>
   </div>
 </div>
@@ -230,6 +245,13 @@ const APT = ['فقط الأدوار العليا', 'كامل المنزل'];
 const PARKING = Array.from({ length: 15 }, (_, i) => String(i + 1));
 const LOCATIONS = ['شارع واحد', 'زاوية', 'بطن وظهر', 'رأس 3 شوارع'];
 const SEKKA = ['سكة نافذة', 'سكة مسدودة', 'مو على سكة'];
+// Small plan of the plot (square) and its streets (bars), one per location option.
+const LOC_ICONS = {
+  'شارع واحد': '<rect x="11" y="8" width="18" height="18" rx="2"/><rect class="st" x="6" y="30" width="28" height="4" rx="1"/>',
+  'زاوية': '<rect x="11" y="8" width="18" height="18" rx="2"/><rect class="st" x="6" y="30" width="28" height="4" rx="1"/><rect class="st" x="32" y="4" width="4" height="30" rx="1"/>',
+  'بطن وظهر': '<rect x="11" y="11" width="18" height="18" rx="2"/><rect class="st" x="6" y="33" width="28" height="4" rx="1"/><rect class="st" x="6" y="3" width="28" height="4" rx="1"/>',
+  'رأس 3 شوارع': '<rect x="11" y="11" width="18" height="18" rx="2"/><rect class="st" x="4" y="33" width="32" height="4" rx="1"/><rect class="st" x="4" y="3" width="32" height="4" rx="1"/><rect class="st" x="32" y="3" width="4" height="34" rx="1"/>'
+};
 const LEAD = { offer: 'للبيع', request: 'مطلوب للشراء' };
 const AREAS = [
   'عبدالله السالم', 'ضاحية عبدالله السالم', 'الشويخ السكنية', 'الشويخ', 'النزهة', 'الفيحاء', 'العديلية',
@@ -273,6 +295,11 @@ function formatPrice(item) {
   if (!item.price) return '';
   const n = Number(item.price).toLocaleString('en-US');
   return `${n} د.ك`;
+}
+
+function pricePerMeter(item) {
+  if (!item.price || !item.area) return '';
+  return `${Math.round(item.price / item.area).toLocaleString('en-US')} د.ك للمتر`;
 }
 
 function titleOf(item) {
@@ -410,8 +437,8 @@ async function loadItems() {
   const { data, error } = await sb.from('items').select('*').order('created_at', { ascending: false });
   if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
   state.all = data;
-  state.items.offer = data.filter(i => i.kind === 'offer' && !i.done);
-  state.items.request = data.filter(i => i.kind === 'request' && !i.done);
+  state.items.offer = data.filter(i => i.kind === 'offer');
+  state.items.request = data.filter(i => i.kind === 'request');
   await signPaths(data.flatMap(i => i.images));
   renderList();
 }
@@ -436,7 +463,6 @@ async function compressImage(file) {
 /* ---------- List ---------- */
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   state.tab = t.dataset.tab;
-  state.showDone = false;
   showList();
 }));
 $('new-btn').addEventListener('click', () => openForm(null));
@@ -458,51 +484,44 @@ addEventListener('popstate', e => {
 
 function renderList() {
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === state.tab)));
-  $('count-offer').textContent = state.items.offer.length || '';
-  $('count-request').textContent = state.items.request.length || '';
   const isOffer = state.tab === 'offer';
-  $('new-btn').textContent = isOffer ? '+ عرض جديد' : '+ طلب جديد';
+  $('new-btn').setAttribute('aria-label', isOffer ? 'عرض جديد' : 'طلب جديد');
 
-  const doneItems = (state.all || []).filter(i => i.kind === state.tab && i.done);
-  const items = state.showDone ? doneItems : state.items[state.tab];
-  const doneLink = state.showDone
-    ? `<button class="done-link" type="button" id="done-toggle">رجوع للقائمة</button>`
-    : doneItems.length ? `<button class="done-link" type="button" id="done-toggle">اللي خلصت (${doneItems.length})</button>` : '';
-  if (!items.length && !state.showDone) {
-    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>` + doneLink;
-    $('done-toggle')?.addEventListener('click', () => { state.showDone = true; renderList(); });
+  const items = state.items[state.tab];
+  if (!items.length) {
+    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>`;
     return;
   }
-  const hint = items.length ? `<p class="hint">اضغط البطاقة عشان تشاركها. اسحبها لليسار للتعديل، ولليمين عشان ${isOffer ? 'انباع' : 'خلص'} أو حذف.</p>` : '';
+  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها لليمين للواتساب، ولليسار عشان ${isOffer ? 'انباع' : 'خلص'} أو حذف.</p>`;
   $('view-list').innerHTML = hint + items.map(item => {
     const img = isOffer && item.images[0] && state.urls[item.images[0]];
     const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
+    const perM = isOffer && pricePerMeter(item);
     return `
-      <div class="swipe" data-id="${item.id}">
-        <div class="acts acts-end"><button type="button" class="act" data-act="edit">تعديل</button></div>
-        <div class="acts acts-start">
-          <button type="button" class="act" data-act="done">${item.done ? 'رجّعه' : isOffer ? 'انباع' : 'خلص'}</button>
-          <button type="button" class="act act-del" data-act="delete">حذف</button>
+      <div class="swipe${item.done ? ' is-done' : ''}" data-id="${item.id}">
+        <div class="acts acts-start"><button type="button" class="act act-wa" data-act="share" aria-label="شارك على الواتساب"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg></button></div>
+        <div class="acts acts-end">
+          <button type="button" class="act" data-act="done">${item.done ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7H9a5 5 0 0 0 0 10h7M15 7l-3-3M15 7l-3 3"/></svg> رجّعه` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${isOffer ? 'انباع' : 'خلص'}`}</button>
+          <button type="button" class="act act-del" data-act="delete" aria-label="حذف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
         </div>
-        <div class="row" role="button" tabindex="0" aria-label="${esc(titleOf(item))}، اضغط للمشاركة على الواتساب">
+        <div class="row" role="button" tabindex="0" aria-label="${esc(titleOf(item))}، اضغط للتعديل">
           ${isOffer ? `<div class="thumb">${img ? `<img src="${esc(img)}" alt="">` : esc(item.type || '')}</div>` : ''}
           <div class="row-body">
             <div class="row-title">${esc(titleOf(item))}</div>
             ${sub ? `<div class="row-sub">${esc(sub)}</div>` : ''}
-            <div class="price">${esc(formatPrice(item)) || '<small>بدون سعر</small>'}</div>
+            <div class="price">${esc(formatPrice(item)) || '<small>بدون سعر</small>'}${perM ? `<span class="price-m">${perM}</span>` : ''}</div>
           </div>
         </div>
       </div>`;
-  }).join('') + doneLink;
-  $('done-toggle')?.addEventListener('click', () => { state.showDone = !state.showDone; renderList(); scrollTo(0, 0); });
+  }).join('');
   $('view-list').querySelectorAll('.swipe').forEach(bindSwipe);
   prepareShareFiles(items);
 }
 
 /* ---------- Swipe cards ----------
-   Tap shares on WhatsApp. Drag left (card moves left) shows تعديل on the right edge;
-   drag right shows انباع/خلص and حذف on the left edge. One card open at a time. */
-const OPEN_END = 96, OPEN_START = 184;
+   Tap opens the edit form. Drag right (card moves right) shows the green WhatsApp button on the left edge;
+   drag left shows انباع/خلص and حذف on the right edge. One card open at a time. */
+const OPEN_END = 184, OPEN_START = 96;
 let openCard = null;
 
 function setOffset(card, x, animate) {
@@ -553,12 +572,12 @@ function bindSwipe(card) {
   row.addEventListener('click', () => {
     if (moved) return;
     if (openCard) { closeOpenCard(); return; }
-    share(item);
+    openForm(item);
   });
-  row.addEventListener('keydown', e => { if (e.key === 'Enter') share(item); });
+  row.addEventListener('keydown', e => { if (e.key === 'Enter') openForm(item); });
   card.querySelectorAll('.act').forEach(b => b.addEventListener('click', () => {
     closeOpenCard();
-    if (b.dataset.act === 'edit') openForm(item);
+    if (b.dataset.act === 'share') share(item);
     if (b.dataset.act === 'done') setDone(item, !item.done);
     if (b.dataset.act === 'delete') removeItem(item);
   }));
@@ -589,12 +608,13 @@ function shareText(item) {
     floors && basement ? `${floors} ${basement}` : floors || basement,
     apt,
     join([item.parking && parkingText(item.parking), item.other_feature]),
-    item.paci_url || ''
+    item.share_paci !== false && item.paci_url || ''
   ].filter(Boolean);
   const price = formatPrice(item);
   const lines = [`*${titleOf(item)}*`];
   if (body.length) lines.push('', ...body);
-  if (price) lines.push('', item.kind === 'request' ? `*الميزانية بحدود ${price}*` : `*${price}*`);
+  const perM = item.kind === 'offer' && pricePerMeter(item);
+  if (price) lines.push('', item.kind === 'request' ? `*الميزانية بحدود ${price}*` : `*${price}*` + (perM ? ` (${perM})` : ''));
   const meta = state.user?.user_metadata || {};
   const sign = [meta.name, meta.phone].filter(Boolean).join(' ');
   if (sign) lines.push('', sign);
@@ -634,7 +654,7 @@ function share(item) {
 async function setDone(item, done) {
   const { error } = await sb.from('items').update({ done }).eq('id', item.id);
   if (error) { toast('ما تغيّر: ' + error.message); return; }
-  toast(done ? 'انشال من القائمة. تلقاه تحت في "اللي خلصت".' : 'رجع للقائمة');
+  toast(done ? 'تم. يظل باهت في القائمة.' : 'رجع');
   loadItems();
 }
 
@@ -674,60 +694,43 @@ function openForm(item) {
     </div>
 
     <div class="paste">
-      <h3>تعبئة تلقائية</h3>
-      <p>${isOffer ? 'الصق نص العرض من الواتساب ونعبّي الحقول لك.' : 'الصق نص الطلب من الواتساب ونعبّي الحقول لك. راجعها بعدين واحفظ.'}</p>
-      <textarea id="paste-text" rows="4" placeholder="${isOffer ? 'مثال: للبيع فيلا في قرطبة زاوية 500م 3 أدوار وسرداب السعر 685 ألف' : 'مثال: مطلوب بيت للشراء في الروضة أو قرطبة، 400 متر، الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
+      <textarea id="paste-text" rows="3" placeholder="${isOffer ? 'الصق نص العرض هنا ونعبّي الحقول. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف' : 'الصق نص الطلب هنا ونعبّي الحقول. مثال: مطلوب بيت في الروضة أو قرطبة 400 متر الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
       <button class="btn ghost" type="button" id="parse-btn">تعبئة تلقائية</button>
     </div>
 
     <fieldset>
-      <legend>العقار والمنطقة</legend>
+      <legend>العقار</legend>
       <div class="grid">
-        <div class="full">
-          <label for="f-type">نوع العقار</label>
-          <select id="f-type">${opts(TYPES, v.type)}</select>
-        </div>
-        <div class="full">
-          <label for="f-neighborhood">المنطقة</label>
-          <input id="f-neighborhood" value="${esc(v.neighborhood)}" placeholder="مثال: قرطبة">
-        </div>
+        <div><label for="f-type">النوع</label><select id="f-type">${opts(TYPES, v.type)}</select></div>
+        <div><label for="f-neighborhood">المنطقة</label><input id="f-neighborhood" value="${esc(v.neighborhood)}" placeholder="قرطبة"></div>
         <div class="full">
           <label>الموقع</label>
-          <div class="chips" id="f-location">${LOCATIONS.map(l => `<button type="button" class="chip" data-val="${esc(l)}" aria-pressed="${l === state.location}">${esc(l)}</button>`).join('')}</div>
+          <div class="loc" id="f-location">${LOCATIONS.map(l => `<button type="button" class="chip" data-val="${esc(l)}" aria-pressed="${l === state.location}"><svg viewBox="0 0 40 40" aria-hidden="true">${LOC_ICONS[l]}</svg>${esc(l)}</button>`).join('')}</div>
         </div>
         <div class="full">
           <label>السكة</label>
-          <div class="chips" id="f-sekka">${SEKKA.map(l => `<button type="button" class="chip" data-val="${esc(l)}" aria-pressed="${l === state.sekka}">${esc(l)}</button>`).join('')}</div>
+          <div class="chips one-line" id="f-sekka">${SEKKA.map(l => `<button type="button" class="chip" data-val="${esc(l)}" aria-pressed="${l === state.sekka}">${esc(l)}</button>`).join('')}</div>
         </div>
         ${isOffer ? `<div class="full">
           <label for="f-paci">العنوان الآلي</label>
-          <input id="f-paci" type="url" dir="ltr" value="${esc(v.paci_url)}" placeholder="https://kuwaitfinder.com/...">
+          <div class="paci-row">
+            <input id="f-paci" type="url" dir="ltr" value="${esc(v.paci_url)}" placeholder="https://kuwaitfinder.com/...">
+            <label class="switch">في المشاركة<input type="checkbox" id="f-share-paci" ${v.share_paci === false ? '' : 'checked'}></label>
+          </div>
         </div>` : ''}
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>السعر والمساحة</legend>
-      <div class="grid">
-        <div>
-          <label for="f-price">${isOffer ? 'السعر د.ك' : 'الميزانية د.ك'}</label>
-          <input id="f-price" type="number" inputmode="numeric" min="0" step="any" value="${esc(v.price)}" dir="ltr">
-        </div>
-        <div>
-          <label for="f-area">المساحة م²</label>
-          <input id="f-area" type="number" inputmode="numeric" min="0" step="any" value="${esc(v.area)}" dir="ltr">
-        </div>
       </div>
     </fieldset>
 
     <fieldset>
       <legend>التفاصيل</legend>
       <div class="grid">
+        <div><label for="f-price">${isOffer ? 'السعر د.ك' : 'الميزانية د.ك'}</label><input id="f-price" type="number" inputmode="numeric" min="0" step="any" value="${esc(v.price)}" dir="ltr"></div>
+        <div><label for="f-area">المساحة م²</label><input id="f-area" type="number" inputmode="numeric" min="0" step="any" value="${esc(v.area)}" dir="ltr"></div>
         <div><label for="f-floors">الأدوار</label><select id="f-floors">${opts(FLOORS, v.floors)}</select></div>
         <div><label for="f-basement">سرداب</label><select id="f-basement">${opts(YESNO, v.basement)}</select></div>
         <div><label for="f-apt">نظام شقق</label><select id="f-apt">${opts(APT, v.apt_system)}</select></div>
         <div><label for="f-parking">المواقف</label><select id="f-parking">${opts(PARKING, v.parking)}</select></div>
-        <div class="full"><label for="f-other">ميزة إضافية</label><input id="f-other" value="${esc(v.other_feature)}" placeholder="مثال: مصعد، ديوانية"></div>
+        <div class="full"><label for="f-other">ميزة إضافية</label><input id="f-other" value="${esc(v.other_feature)}" placeholder="مصعد، ديوانية"></div>
       </div>
     </fieldset>
 
@@ -739,14 +742,14 @@ function openForm(item) {
     <fieldset>
       <legend>${isOffer ? 'المالك' : 'العميل'}</legend>
       <div class="grid">
-        <div><label for="f-name">${isOffer ? 'اسم المالك' : 'اسم العميل'}</label><input id="f-name" value="${esc(v.contact_name)}"></div>
-        <div><label for="f-phone">رقم التلفون</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
+        <div><label for="f-name">الاسم</label><input id="f-name" value="${esc(v.contact_name)}"></div>
+        <div><label for="f-phone">التلفون</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
         <div class="full"><label for="f-notes">ملاحظات</label><textarea id="f-notes" rows="2">${esc(v.notes)}</textarea></div>
       </div>
     </fieldset>
 
     <div class="form-bar">
-      <button class="back" type="button" id="back-btn">رجوع</button>
+      <button class="back" type="button" id="back-btn" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="btn" type="submit" id="save-btn">حفظ</button>
     </div>
   </form>`;
@@ -755,7 +758,7 @@ function openForm(item) {
   $('item-form').addEventListener('input', e => { state.dirty = true; e.target.classList.remove('filled'); });
   $('parse-btn').addEventListener('click', parsePaste);
   $('f-location').addEventListener('click', e => {
-    const v = e.target.dataset?.val;
+    const v = e.target.closest('.chip')?.dataset.val;
     if (v) { setLocation(state.location === v ? '' : v); state.dirty = true; }
   });
   $('f-sekka').addEventListener('click', e => {
@@ -819,6 +822,7 @@ async function saveItem(e) {
       location_type: state.location || null,
       sekka: state.sekka || null,
       paci_url: val('f-paci'),
+      share_paci: $('f-share-paci') ? $('f-share-paci').checked : true,
       price: val('f-price'),
       area: val('f-area'),
       floors: val('f-floors'),
@@ -843,7 +847,7 @@ async function saveItem(e) {
     }
     state.tab = kind;
     state.dirty = false;
-    toast('انحفظ. اضغط عليه عشان تشاركه.');
+    toast('انحفظ. اسحبه لليمين عشان تشاركه.');
     await loadItems();
     showList();
   } catch (err) {
