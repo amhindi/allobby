@@ -60,6 +60,7 @@
   .row-sub { color: var(--body); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .price { font-size: 20px; font-weight: 700; line-height: 1.4; }
   .price small { font-size: 13px; font-weight: 400; color: var(--body); }
+  .done-link { display: block; margin: 20px auto 0; background: var(--soft); border: 0; border-radius: var(--pill); min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 500; color: var(--body); }
   .empty { text-align: center; padding: 64px 24px; color: var(--body); }
   .empty strong { display: block; color: var(--ink); font-size: 20px; font-weight: 700; margin-bottom: 4px; }
 
@@ -247,7 +248,11 @@ $('login-form').addEventListener('submit', async e => {
     options: { emailRedirectTo: location.origin + location.pathname }
   });
   btn.disabled = false;
-  if (error) { toast('ما قدرنا نرسل الرابط: ' + error.message); return; }
+  if (error) {
+    // New emails are refused by the database while the site is invite-only.
+    toast(/database|signup|not allowed/i.test(error.message) ? 'هذا الإيميل ما عنده صلاحية دخول.' : 'ما قدرنا نرسل الرابط: ' + error.message);
+    return;
+  }
   $('login-sent').classList.remove('hidden');
 });
 
@@ -268,8 +273,9 @@ sb.auth.onAuthStateChange((_event, session) => {
 async function loadItems() {
   const { data, error } = await sb.from('items').select('*').order('created_at', { ascending: false });
   if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
-  state.items.offer = data.filter(i => i.kind === 'offer');
-  state.items.request = data.filter(i => i.kind === 'request');
+  state.all = data;
+  state.items.offer = data.filter(i => i.kind === 'offer' && !i.done);
+  state.items.request = data.filter(i => i.kind === 'request' && !i.done);
   await signPaths(data.flatMap(i => i.images));
   renderList();
 }
@@ -294,6 +300,7 @@ async function compressImage(file) {
 /* ---------- List ---------- */
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   state.tab = t.dataset.tab;
+  state.showDone = false;
   showList();
 }));
 $('new-btn').addEventListener('click', () => openForm(null));
@@ -321,9 +328,14 @@ function renderList() {
   const isOffer = state.tab === 'offer';
   $('new-btn').textContent = isOffer ? '+ عرض جديد' : '+ طلب جديد';
 
-  const items = state.items[state.tab];
-  if (!items.length) {
-    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>`;
+  const doneItems = (state.all || []).filter(i => i.kind === state.tab && i.done);
+  const items = state.showDone ? doneItems : state.items[state.tab];
+  const doneLink = state.showDone
+    ? `<button class="done-link" type="button" id="done-toggle">رجوع للقائمة</button>`
+    : doneItems.length ? `<button class="done-link" type="button" id="done-toggle">اللي خلصت (${doneItems.length})</button>` : '';
+  if (!items.length && !state.showDone) {
+    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>` + doneLink;
+    $('done-toggle')?.addEventListener('click', () => { state.showDone = true; renderList(); });
     return;
   }
   $('view-list').innerHTML = items.map(item => {
@@ -340,13 +352,14 @@ function renderList() {
           <div class="price">${esc(formatPrice(item)) || '<small>بدون سعر</small>'}</div>
         </div>
       </button>`;
-  }).join('');
+  }).join('') + doneLink;
+  $('done-toggle')?.addEventListener('click', () => { state.showDone = !state.showDone; renderList(); scrollTo(0, 0); });
   $('view-list').querySelectorAll('.row').forEach(r => r.addEventListener('click', () => openSheet(Number(r.dataset.id))));
 }
 
 /* ---------- Detail sheet ---------- */
 function findItem(id) {
-  return state.items.offer.find(i => i.id === id) || state.items.request.find(i => i.id === id);
+  return (state.all || []).find(i => i.id === id);
 }
 
 function detailRows(item) {
@@ -412,6 +425,7 @@ async function openSheet(id) {
       <button class="btn" type="button" id="share-btn">مشاركة على الواتساب</button>
       <div class="btn-row">
         <button class="btn ghost" type="button" id="edit-btn">تعديل</button>
+        <button class="btn ghost" type="button" id="done-btn">${item.done ? 'رجّعه' : item.kind === 'offer' ? 'انباع' : 'خلص'}</button>
         <button class="btn quiet" type="button" id="delete-btn">حذف</button>
       </div>
     </div>`;
@@ -421,11 +435,12 @@ async function openSheet(id) {
   $('share-btn').addEventListener('click', () => share(item));
   $('edit-btn').addEventListener('click', () => { closeSheet(); openForm(item); });
   $('delete-btn').addEventListener('click', () => removeItem(item));
+  $('done-btn').addEventListener('click', () => setDone(item, !item.done));
 
   // Prepare photo files now, so the share button can open the share menu right away.
   state.sheetFiles = [];
   if (item.kind === 'offer' && photos.length && navigator.canShare) {
-    const files = await Promise.all(photos.slice(0, 4).map(async (u, i) => {
+    const files = await Promise.all(photos.slice(0, 1).map(async (u, i) => {
       try {
         const blob = await (await fetch(u)).blob();
         return new File([blob], `photo-${i + 1}.jpg`, { type: 'image/jpeg' });
@@ -454,6 +469,14 @@ function share(item) {
     return;
   }
   location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+async function setDone(item, done) {
+  const { error } = await sb.from('items').update({ done }).eq('id', item.id);
+  if (error) { toast('ما تغيّر: ' + error.message); return; }
+  closeSheet();
+  toast(done ? 'انشال من القائمة. تلقاه تحت في "اللي خلصت".' : 'رجع للقائمة');
+  loadItems();
 }
 
 async function removeItem(item) {
