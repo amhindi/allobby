@@ -6,6 +6,17 @@
 <meta name="theme-color" content="#000000">
 <title>اللوبي العقاري</title>
 <link rel="icon" href="logo.png">
+<script>
+  // Theme before first paint: the broker's choice, else the phone's setting.
+  function applyTheme() {
+    const pick = localStorage.getItem('theme') || 'auto';
+    const light = pick === 'light' || (pick === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#ffffff' : '#000000');
+  }
+  applyTheme();
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,6 +35,22 @@
     --pill: 999px;
     --card: 24px;
     --field: 14px;
+    --glass: rgba(44,44,46,.7);
+    --glass-edge: rgba(255,255,255,.14);
+    --fade: rgba(0,0,0,.92);
+    --thumb: linear-gradient(160deg, #48484a, #2c2c2e);
+    --btn-press: #d1d1d6;
+    --glow: rgba(255,255,255,.1);
+    --logo: none;
+  }
+  /* Light theme: follows the phone unless the broker picks one in the profile. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --ink: #000000; --body: #6e6e73; --mute: #aeaeb2;
+    --soft: #f2f2f7; --softer: #e5e5ea; --pressed: #d1d1d6; --paper: #ffffff;
+    --glass: rgba(242,242,247,.75); --glass-edge: rgba(0,0,0,.08); --fade: rgba(255,255,255,.92);
+    --thumb: linear-gradient(160deg, #e5e5ea, #d1d1d6); --btn-press: #3a3a3c; --glow: rgba(0,0,0,.12);
+    --logo: invert(1);
   }
   * { box-sizing: border-box; margin: 0; }
   html, body { background: var(--paper); }
@@ -45,21 +72,37 @@
   .brand { display: flex; align-items: center; justify-content: space-between; }
   .logo-head { height: 40px; display: block; }
   .logo-login { width: 200px; display: block; margin-bottom: 8px; }
-  .linkbtn { background: var(--soft); border: 0; color: var(--body); font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 14px; border-radius: var(--pill); }
+  .logo-head, .logo-login { filter: var(--logo); }
+  .icon-btn { width: 40px; height: 40px; border: 0; border-radius: var(--pill); background: var(--soft); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  /* Profile */
+  .menu { background: var(--soft); border-radius: var(--card); overflow: hidden; }
+  .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 54px; padding: 0 18px; border: 0; background: none; font-size: 16px; font-weight: 500; text-align: right; }
+  .menu button + button { box-shadow: inset 0 .5px 0 var(--softer); }
+  .menu button::after { content: "‹"; color: var(--mute); font-size: 22px; }
+  .menu button:active { background: var(--pressed); }
+  .menu .danger { color: var(--body); }
+  .menu .danger::after { content: none; }
+  #p-email { color: var(--body); }
+  .note { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .legal { display: flex; flex-direction: column; gap: 14px; font-size: 16px; line-height: 1.8; }
+  .legal h3 { font-size: 18px; font-weight: 700; margin-top: 8px; }
+  .legal p { color: var(--body); }
 
   /* Floating bar: tabs + new */
   .dock { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0; max-width: 480px; margin: 0 auto; padding: 0 16px; display: flex; gap: 10px; align-items: center; z-index: 5; }
-  .dock::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 140px; background: linear-gradient(transparent, rgba(0,0,0,.92) 60%); pointer-events: none; z-index: -1; }
-  .tabs { flex: 1; display: flex; height: 58px; padding: 5px; border-radius: var(--pill); background: rgba(44,44,46,.7); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); }
+  .dock::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 140px; background: linear-gradient(transparent, var(--fade) 60%); pointer-events: none; z-index: -1; }
+  .tabs { flex: 1; display: flex; height: 58px; padding: 5px; border-radius: var(--pill); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px var(--glass-edge); }
   .tab { flex: 1; background: none; border: 0; color: var(--body); font-size: 15px; font-weight: 600; border-radius: var(--pill); }
   .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
   .tab .count { font-weight: 500; margin-right: 6px; }
-  .dock #new-btn { width: auto; flex: none; min-height: 58px; padding: 0 22px; font-size: 16px; font-weight: 700; box-shadow: 0 10px 40px rgba(255,255,255,.1); }
+  .dock #new-btn { width: auto; flex: none; min-height: 58px; padding: 0 22px; font-size: 16px; font-weight: 700; box-shadow: 0 10px 40px var(--glow); }
 
   /* List: graphite cards */
   .list { padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; }
   .row { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--soft); border: 0; width: 100%; text-align: right; }
-  .thumb { width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: linear-gradient(160deg, #48484a, #2c2c2e); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; padding: 4px; }
+  .thumb { width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: var(--thumb); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; padding: 4px; }
   .thumb:has(img) { padding: 0; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
   .row-body { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
@@ -74,7 +117,7 @@
 
   /* Buttons */
   .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 12px 20px; border-radius: var(--pill); border: 0; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 17px; text-decoration: none; }
-  .btn:active { background: #d1d1d6; }
+  .btn:active { background: var(--btn-press); }
   .btn.ghost { background: var(--softer); color: var(--ink); }
   .btn.ghost:active { background: var(--pressed); }
   .btn.quiet { background: var(--soft); color: var(--ink); }
@@ -84,7 +127,7 @@
 
   /* Form */
   .form { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 28px; }
-  .form-bar { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 5px; border-radius: var(--pill); background: rgba(44,44,46,.7); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14), 0 -16px 30px var(--paper); }
+  .form-bar { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 5px; border-radius: var(--pill); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px var(--glass-edge), 0 -16px 30px var(--paper); }
   .form-bar .btn { flex: 1; min-height: 50px; }
   .filled { box-shadow: inset 0 0 0 2px var(--ink); }
   .form-head h2 { font-size: 30px; font-weight: 700; line-height: 1.3; }
@@ -151,12 +194,13 @@
     <header>
       <div class="brand">
         <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-head"></h1>
-        <button class="linkbtn" type="button" id="logout-btn">خروج</button>
+        <button class="icon-btn" type="button" id="profile-btn" aria-label="حسابي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button>
       </div>
     </header>
 
     <main id="view-list" class="list"></main>
     <main id="view-form" class="hidden"></main>
+    <main id="view-profile" class="hidden"></main>
 
     <div class="dock" id="dock">
       <div class="tabs" role="tablist">
@@ -257,7 +301,113 @@ $('login-form').addEventListener('submit', async e => {
   $('login-sent').classList.remove('hidden');
 });
 
-$('logout-btn').addEventListener('click', () => sb.auth.signOut());
+/* ---------- Profile ----------
+   Name and phone live in the login account's own data (user_metadata); the email is shown only. */
+const PRIVACY = `
+<h3>شنو نحفظ</h3>
+<p>إيميلك اللي تدخل فيه، واسمك ورقمك إذا كتبتهم في حسابك. ونحفظ العروض والطلبات اللي تضيفها، مع صورها وأسماء وأرقام الملاك والعملاء اللي تكتبها.</p>
+<h3>ليش نحفظه</h3>
+<p>عشان تشوف عروضك وطلباتك من أي جوال تدخل منه، وعشان يطلع اسمك ورقمك آخر رسالة الواتساب لما تشارك.</p>
+<h3>من يشوفه</h3>
+<p>أنت بس. صفحتك خاصة فيك، ومحد غيرك يقدر يشوف عروضك وطلباتك أو صورها. ما نبيع بياناتك ولا نعطيها لأحد. اللي ترسله على الواتساب أنت تختار ترسله ولمين.</p>
+<h3>وين تنحفظ</h3>
+<p>البيانات والصور محفوظة عند مزود قاعدة بيانات (Supabase)، والصور في مخزن خاص ما ينفتح إلا لك.</p>
+<h3>الحذف</h3>
+<p>إذا حذفت عرض أو طلب ينحذف نهائياً مع صوره. تبي نحذف حسابك كامل؟ تواصل معنا ونحذفه.</p>
+<h3>بيانات الملاك والعملاء</h3>
+<p>أنت مسؤول إن الملاك والعملاء موافقين إنك تحفظ أسماءهم وأرقامهم.</p>
+<h3>تواصل معنا</h3>
+<p>[إيميل التواصل]</p>
+<p class="note">آخر تحديث: 15 ديسمبر 2026</p>`;
+const TERMS = `
+<h3>الاستخدام</h3>
+<p>اللوبي العقاري أداة للدلّال يحفظ فيها عروضه وطلباته ويشاركها على الواتساب. الأداة مجانية حالياً ومقدمة مثل ما هي.</p>
+<h3>مسؤوليتك</h3>
+<p>أنت مسؤول عن صحة العروض والطلبات اللي تضيفها وتشاركها، وعن التزامك بالقوانين المعمول فيها في الكويت لتنظيم الوساطة العقارية.</p>
+<h3>الممنوع</h3>
+<p>ما يصير تستخدم الأداة لعروض وهمية أو مضللة أو أي شي مخالف للقانون. ونقدر نوقف أي حساب يخالف هالشروط.</p>
+<h3>الصفقات</h3>
+<p>الأداة ما تدخل في أي صفقة أو اتفاق بينك وبين الملاك أو العملاء، وما نتحمل مسؤولية أي خلاف بينكم.</p>
+<h3>التغييرات</h3>
+<p>ممكن نعدل الأداة أو هالشروط مع الوقت، وإذا تغير شي مهم نبلغك.</p>
+<p class="note">آخر تحديث: 15 ديسمبر 2026</p>`;
+const THEMES = [['auto', 'حسب الجوال'], ['light', 'فاتح'], ['dark', 'غامق']];
+
+function showOnly(id) {
+  ['view-list', 'view-form', 'view-profile'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  $('dock').classList.toggle('hidden', id !== 'view-list');
+  $('profile-btn').classList.toggle('hidden', id !== 'view-list');
+  scrollTo(0, 0);
+}
+
+$('profile-btn').addEventListener('click', () => { history.pushState({ profile: true }, ''); openProfile(); });
+
+function openProfile() {
+  const meta = state.user.user_metadata || {};
+  const theme = localStorage.getItem('theme') || 'auto';
+  state.dirty = false;
+  showOnly('view-profile');
+  $('view-profile').innerHTML = `
+  <form class="form" id="profile-form">
+    <div class="form-head"><h2>حسابي</h2></div>
+    <fieldset>
+      <legend>بياناتي</legend>
+      <div class="grid">
+        <div class="full"><label for="p-name">الاسم</label><input id="p-name" value="${esc(meta.name)}" autocomplete="name"></div>
+        <div class="full"><label for="p-phone">رقم التلفون</label><input id="p-phone" type="tel" dir="ltr" value="${esc(meta.phone)}" placeholder="+965" autocomplete="tel">
+          <p class="note">اسمك ورقمك يطلعون آخر رسالة الواتساب لما تشارك.</p></div>
+        <div class="full"><label for="p-email">الإيميل</label><input id="p-email" dir="ltr" value="${esc(state.user.email)}" readonly></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>الثيم</legend>
+      <div class="chips" id="p-theme">${THEMES.map(([v, l]) => `<button type="button" class="chip" data-val="${v}" aria-pressed="${v === theme}">${l}</button>`).join('')}</div>
+    </fieldset>
+    <div class="menu">
+      <button type="button" data-page="privacy">سياسة الخصوصية</button>
+      <button type="button" data-page="terms">الشروط والأحكام</button>
+      <button type="button" class="danger" id="logout-btn">تسجيل الخروج</button>
+    </div>
+    <div class="form-bar">
+      <button class="back" type="button" id="back-btn">رجوع</button>
+      <button class="btn" type="submit">حفظ</button>
+    </div>
+  </form>`;
+  $('back-btn').addEventListener('click', () => history.back());
+  $('profile-form').addEventListener('input', () => { state.dirty = true; });
+  $('profile-form').addEventListener('submit', saveProfile);
+  $('p-theme').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    localStorage.setItem('theme', c.dataset.val);
+    applyTheme();
+    $('p-theme').querySelectorAll('.chip').forEach(o => o.setAttribute('aria-pressed', String(o === c)));
+  }));
+  $('view-profile').querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => {
+    history.pushState({ page: b.dataset.page }, '');
+    openPage(b.dataset.page);
+  }));
+  $('logout-btn').addEventListener('click', () => { if (confirm('تسجّل خروج؟')) sb.auth.signOut(); });
+}
+
+function openPage(page) {
+  showOnly('view-profile');
+  $('view-profile').innerHTML = `
+  <div class="form">
+    <div class="form-head"><h2>${page === 'privacy' ? 'سياسة الخصوصية' : 'الشروط والأحكام'}</h2></div>
+    <div class="legal">${page === 'privacy' ? PRIVACY : TERMS}</div>
+    <div class="form-bar"><button class="btn ghost" type="button" id="back-btn">رجوع</button></div>
+  </div>`;
+  $('back-btn').addEventListener('click', () => history.back());
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const { data, error } = await sb.auth.updateUser({ data: { name: $('p-name').value.trim(), phone: $('p-phone').value.trim() } });
+  if (error) { toast('ما انحفظ: ' + error.message); return; }
+  state.user = data.user;
+  state.dirty = false;
+  toast('انحفظ');
+  history.back();
+}
 
 let authReady = false;
 sb.auth.onAuthStateChange((_event, session) => {
@@ -308,18 +458,17 @@ $('new-btn').addEventListener('click', () => openForm(null));
 
 function showList() {
   document.querySelector('.tabs').classList.remove('hidden');
-  $('view-form').classList.add('hidden');
-  $('view-list').classList.remove('hidden');
-  $('dock').classList.remove('hidden');
+  showOnly('view-list');
   renderList();
-  scrollTo(0, 0);
 }
 
 // The phone's back button (and رجوع) leaves the form, but asks first if something was typed.
-addEventListener('popstate', () => {
-  if ($('view-form').classList.contains('hidden')) return;
-  if (state.dirty && !confirm('تطلع بدون حفظ؟ بيروح اللي كتبته.')) { history.pushState({ form: true }, ''); return; }
-  showList();
+addEventListener('popstate', e => {
+  const inForm = !$('view-form').classList.contains('hidden');
+  const inProfile = !$('view-profile').classList.contains('hidden') && $('profile-form');
+  if ((inForm || inProfile) && state.dirty && !confirm('تطلع بدون حفظ؟ بيروح اللي كتبته.')) { history.pushState(inForm ? { form: true } : { profile: true }, ''); return; }
+  if (e.state?.profile) openProfile();
+  else if (inForm || !$('view-profile').classList.contains('hidden')) showList();
 });
 
 function renderList() {
@@ -461,6 +610,9 @@ function shareText(item) {
   const lines = [`*${titleOf(item)}*`];
   if (body.length) lines.push('', ...body);
   if (price) lines.push('', item.kind === 'request' ? `*الميزانية بحدود ${price}*` : `*${price}*`);
+  const meta = state.user?.user_metadata || {};
+  const sign = [meta.name, meta.phone].filter(Boolean).join(' ');
+  if (sign) lines.push('', sign);
   return lines.join('\n');
 }
 
