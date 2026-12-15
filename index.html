@@ -69,6 +69,8 @@
 
   /* Form */
   .form { padding: 16px; display: flex; flex-direction: column; gap: 22px; }
+  #save-btn { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 12px 0 var(--paper), 0 -10px 18px var(--paper); }
+  .filled { border-color: var(--ink); background: var(--fog); }
   .form-head { display: flex; align-items: center; justify-content: space-between; }
   .form-head h2 { font-size: 18px; font-weight: 700; }
   .back { background: none; border: 0; font-size: 14px; color: var(--graphite); padding: 6px 0; }
@@ -167,7 +169,7 @@ const sb = createClient(
 );
 
 /* ---------- Options (same as the earlier prototype) ---------- */
-const TYPES = ['فيلا سكنية', 'بيت حكومي', 'دور كامل', 'شقة تمليك', 'شقة للإيجار', 'أرض فضاء', 'عمارة استثمارية', 'شاليه'];
+const TYPES = ['فيلا سكنية', 'بيت', 'بيت حكومي', 'دور كامل', 'شقة', 'شقة تمليك', 'أرض فضاء', 'عمارة استثمارية', 'شاليه'];
 const FLOORS = ['١ دور', '١ ونصف دور', '٢ دور', '٢ ونصف دور', '٣ أدوار', '٣ وربع دور'];
 const YESNO = ['نعم', 'لا'];
 const APT = ['فقط الأدوار العليا', 'كامل المنزل'];
@@ -289,12 +291,20 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
 $('new-btn').addEventListener('click', () => openForm(null));
 
 function showList() {
+  document.querySelector('.tabs').classList.remove('hidden');
   $('view-form').classList.add('hidden');
   $('view-list').classList.remove('hidden');
   $('dock').classList.remove('hidden');
   renderList();
   scrollTo(0, 0);
 }
+
+// The phone's back button (and رجوع) leaves the form, but asks first if something was typed.
+addEventListener('popstate', () => {
+  if ($('view-form').classList.contains('hidden')) return;
+  if (state.dirty && !confirm('تطلع بدون حفظ؟ بيروح اللي كتبته.')) { history.pushState({ form: true }, ''); return; }
+  showList();
+});
 
 function renderList() {
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === state.tab)));
@@ -441,6 +451,9 @@ function openForm(item) {
 
   $('view-list').classList.add('hidden');
   $('dock').classList.add('hidden');
+  document.querySelector('.tabs').classList.add('hidden');
+  state.dirty = false;
+  history.pushState({ form: true }, '');
   const f = $('view-form');
   f.classList.remove('hidden');
   f.innerHTML = `
@@ -528,7 +541,8 @@ function openForm(item) {
     <button class="btn" type="submit" id="save-btn">حفظ</button>
   </form>`;
 
-  $('back-btn').addEventListener('click', showList);
+  $('back-btn').addEventListener('click', () => history.back());
+  $('item-form').addEventListener('input', e => { state.dirty = true; e.target.classList.remove('filled'); });
   $('parse-btn').addEventListener('click', parsePaste);
   $('f-location').addEventListener('click', e => {
     const loc = e.target.dataset?.loc;
@@ -600,18 +614,20 @@ async function saveItem(e) {
       images
     };
     const q = state.editing
-      ? sb.from('items').update(row).eq('id', state.editing.id)
-      : sb.from('items').insert(row);
-    const { error } = await q;
+      ? sb.from('items').update(row).eq('id', state.editing.id).select('id').single()
+      : sb.from('items').insert(row).select('id').single();
+    const { data: saved, error } = await q;
     if (error) throw error;
     if (state.editing) {
       const dropped = state.editing.images.filter(p => !images.includes(p));
       if (dropped.length) await sb.storage.from('photos').remove(dropped);
     }
     state.tab = kind;
-    toast('انحفظ');
+    state.dirty = false;
+    toast('انحفظ. تقدر تشاركه الحين.');
     await loadItems();
     showList();
+    openSheet(saved.id);
   } catch (err) {
     toast('ما انحفظ: ' + (err.message || err));
     btn.disabled = false;
@@ -629,24 +645,34 @@ function parseText(raw) {
   const out = {};
 
   if (/(لل[إا]يجار|[إا]يجار|مؤجر|استئجار)/.test(text)) out.purpose = 'rent';
-  else if (/(للبيع|بيع|للشراء|شراء|سوم)/.test(text)) out.purpose = 'sale';
+  else if (/(للبيع|بيع|للشراء|شراء|سوم|مطلوب)/.test(text)) out.purpose = 'sale';
 
   const typeRules = [
     ['فيلا سكنية', /(فيلا|فيله|قسيمة|قسيمه|قسايم)/],
     ['شاليه', /(شاليه|شالية)/],
     ['عمارة استثمارية', /(عمارة|عماره|بناية|بنايه)/],
-    ['أرض فضاء', /(أرض|ارض)/],
     ['دور كامل', /(دور كامل|دور أرضي|دور ارضي|دور اول|دور أول|دور ثاني)/],
+    ['أرض فضاء', /(^|[^\u0600-\u06FF])(أرض|ارض)(?!ي)/],
     ['شقة تمليك', /(شقة تمليك|شقه تمليك)/],
-    ['شقة للإيجار', /(شقة|شقه)/],
-    ['بيت حكومي', /(بيت|منزل)/]
+    ['شقة', /(شقة|شقه)/],
+    ['بيت حكومي', /(بيت|منزل)\s*(حكومي|اسكان|إسكان)/],
+    ['بيت', /(بيت|منزل)/]
   ];
   const t = typeRules.find(([, re]) => re.test(text));
   if (t) out.type = t[0];
 
-  let area = AREAS.find(a => text.includes(a));
-  if (!area) area = text.match(/(?:في|بمنطقة|منطقة)\s+([؀-ۿ]{3,18})/)?.[1];
-  if (area) out.neighborhood = area.replace(/^ضاحية\s+/, '');
+  // Collect every known area, longest first, so "جنوب السرة" is not also read as "السرة".
+  const found = [];
+  let rest = text;
+  for (const a of AREAS) {
+    if (rest.includes(a)) { found.push({ a, at: text.indexOf(a) }); rest = rest.split(a).join(' '); }
+  }
+  let areas = found.sort((x, y) => x.at - y.at).map(f => f.a.replace(/^ضاحية\s+/, ''));
+  if (!areas.length) {
+    const m = text.match(/(?:في|بمنطقة|منطقة)\s+([\u0600-\u06FF]{3,18})/)?.[1];
+    if (m) areas = [m];
+  }
+  if (areas.length) out.neighborhood = [...new Set(areas)].join('، ');
 
   if (/(ر[أا]س\s*3|ثلاث شوارع|3 شوارع)/.test(text)) out.location_type = 'رأس 3 شوارع';
   else if (/بطن\s*و\s*ظهر/.test(text)) out.location_type = 'بطن وظهر';
@@ -661,7 +687,9 @@ function parseText(raw) {
 
   const million = text.match(/(\d+(?:[.,]\d+)?)\s*مليون/);
   const thousand = text.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:ألف|الف)/);
-  const direct = text.match(/(?:السعر|سعر|سوم|الميزانية|ميزانية|بحدود|ايجار|إيجار)\s*:?\s*(\d{3,7}(?:,\d{3})*)/);
+  const NUM = '(\\d{1,3}(?:,\\d{3})+|\\d{3,7})';
+  const direct = text.match(new RegExp('(?:السعر|سعر|سوم|الميزانية|ميزانية|بحدود|ايجار|إيجار)\\s*:?\\s*' + NUM))
+    || text.match(new RegExp(NUM + '\\s*(?:د\\.?\\s?ك|دينار|KD)', 'i'));
   if (million) out.price = Math.round(parseFloat(million[1].replace(',', '.')) * 1e6);
   else if (thousand) out.price = Math.round(parseFloat(thousand[1].replace(',', '.')) * 1000);
   else if (direct) out.price = Number(direct[1].replace(/,/g, ''));
@@ -703,10 +731,11 @@ function parsePaste() {
   };
   let n = 0;
   for (const [k, id] of Object.entries(map)) {
-    if (out[k] != null && $(id)) { $(id).value = out[k]; n++; }
+    if (out[k] != null && $(id)) { $(id).value = out[k]; $(id).classList.add('filled'); n++; }
   }
   if (out.location_type) { setLocation(out.location_type); n++; }
   if (!$('f-notes').value.trim()) $('f-notes').value = raw;
+  state.dirty = true;
   toast(n ? `عبّينا ${n} حقول. راجعها قبل الحفظ.` : 'ما لقينا بيانات واضحة في النص. عبّيها يدوي.');
 }
 
