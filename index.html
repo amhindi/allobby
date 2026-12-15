@@ -55,7 +55,7 @@
   .row { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--soft); background: none; border-top: 0; border-inline: 0; width: 100%; text-align: right; }
   .thumb { width: 80px; height: 80px; flex-shrink: 0; border-radius: 12px; background: var(--soft); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--body); font-size: 13px; font-weight: 500; text-align: center; padding: 4px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
   .row-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row-sub { color: var(--body); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .price { font-size: 20px; font-weight: 700; line-height: 1.4; }
@@ -104,20 +104,16 @@
   .photo button { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: var(--pill); border: 0; background: var(--ink); color: var(--paper); font-size: 16px; line-height: 1; }
   .add-photo { aspect-ratio: 1; border: 0; background: var(--soft); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--body); cursor: pointer; margin: 0; }
 
-  /* Sheet */
-  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; }
-  .sheet { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: var(--paper); border-radius: var(--card) var(--card) 0 0; max-height: 92vh; overflow-y: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); z-index: 21; animation: up .22s ease-out; }
-  @keyframes up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-  .grip { width: 40px; height: 4px; background: var(--pressed); border-radius: var(--pill); margin: 4px auto 14px; }
-  .gallery { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px; scroll-snap-type: x mandatory; }
-  .gallery img { height: 220px; max-width: 88%; object-fit: cover; border-radius: 12px; scroll-snap-align: start; }
-  .sheet h2 { font-size: 24px; font-weight: 700; line-height: 1.3; }
-  .sheet .price { font-size: 32px; margin: 4px 0 16px; }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; padding: 16px; background: var(--softer); border-radius: var(--card); margin-bottom: 16px; font-size: 15px; }
-  dt { color: var(--body); }
-  dd { font-weight: 500; word-break: break-word; }
-  .sheet .actions { display: flex; flex-direction: column; gap: 12px; }
+  /* Swipe cards */
+  .hint { font-size: 13px; color: var(--body); padding: 4px 0 2px; }
+  .swipe { position: relative; overflow: hidden; border-bottom: 1px solid var(--soft); }
+  .swipe .row { position: relative; z-index: 1; background: var(--paper); border-bottom: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .acts { position: absolute; top: 0; bottom: 0; display: flex; }
+  .acts-end { right: 0; }
+  .acts-start { left: 0; }
+  .act { width: 92px; border: 0; background: var(--soft); color: var(--ink); font-size: 15px; font-weight: 500; }
+  .acts-start .act + .act { margin-left: 0; }
+  .act-del { background: var(--ink); color: var(--paper); }
 
   /* Login */
   .login { padding: 72px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
@@ -165,8 +161,6 @@
   </div>
 </div>
 
-<div id="sheet-backdrop" class="backdrop hidden"></div>
-<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
 <script type="module">
@@ -210,7 +204,7 @@ const state = {
   editing: null,       // item being edited, or null for new
   draftPhotos: [],     // [{ path }] existing or [{ file, url }] new
   location: '',
-  sheetFiles: []       // photo files ready for sharing
+  shareFiles: {}       // item id -> { url, file } first photo ready for sharing
 };
 
 const $ = id => document.getElementById(id);
@@ -338,43 +332,100 @@ function renderList() {
     $('done-toggle')?.addEventListener('click', () => { state.showDone = true; renderList(); });
     return;
   }
-  $('view-list').innerHTML = items.map(item => {
-    const img = item.images[0] && state.urls[item.images[0]];
-    const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', item.contact_name].filter(Boolean).join('، ');
+  const hint = items.length ? `<p class="hint">اضغط البطاقة عشان تشاركها. اسحبها لليسار للتعديل، ولليمين عشان ${isOffer ? 'انباع' : 'خلص'} أو حذف.</p>` : '';
+  $('view-list').innerHTML = hint + items.map(item => {
+    const img = isOffer && item.images[0] && state.urls[item.images[0]];
+    const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
     return `
-      <button class="row" type="button" data-id="${item.id}">
-        <div class="thumb">${img ? `<img src="${esc(img)}" alt="">` : esc(item.type || '')}</div>
-        <div class="row-body">
-          <div>
-            <div class="row-title">${esc(titleOf(item))}</div>
-            <div class="row-sub">${esc(sub) || '&nbsp;'}</div>
-          </div>
-          <div class="price">${esc(formatPrice(item)) || '<small>بدون سعر</small>'}</div>
+      <div class="swipe" data-id="${item.id}">
+        <div class="acts acts-end"><button type="button" class="act" data-act="edit">تعديل</button></div>
+        <div class="acts acts-start">
+          <button type="button" class="act" data-act="done">${item.done ? 'رجّعه' : isOffer ? 'انباع' : 'خلص'}</button>
+          <button type="button" class="act act-del" data-act="delete">حذف</button>
         </div>
-      </button>`;
+        <div class="row" role="button" tabindex="0" aria-label="${esc(titleOf(item))}، اضغط للمشاركة على الواتساب">
+          ${isOffer ? `<div class="thumb">${img ? `<img src="${esc(img)}" alt="">` : esc(item.type || '')}</div>` : ''}
+          <div class="row-body">
+            <div class="row-title">${esc(titleOf(item))}</div>
+            ${sub ? `<div class="row-sub">${esc(sub)}</div>` : ''}
+            <div class="price">${esc(formatPrice(item)) || '<small>بدون سعر</small>'}</div>
+          </div>
+        </div>
+      </div>`;
   }).join('') + doneLink;
   $('done-toggle')?.addEventListener('click', () => { state.showDone = !state.showDone; renderList(); scrollTo(0, 0); });
-  $('view-list').querySelectorAll('.row').forEach(r => r.addEventListener('click', () => openSheet(Number(r.dataset.id))));
+  $('view-list').querySelectorAll('.swipe').forEach(bindSwipe);
+  prepareShareFiles(items);
 }
 
-/* ---------- Detail sheet ---------- */
+/* ---------- Swipe cards ----------
+   Tap shares on WhatsApp. Drag left (card moves left) shows تعديل on the right edge;
+   drag right shows انباع/خلص and حذف on the left edge. One card open at a time. */
+const OPEN_END = 96, OPEN_START = 184;
+let openCard = null;
+
+function setOffset(card, x, animate) {
+  const row = card.querySelector('.row');
+  row.style.transition = animate ? 'transform .2s ease-out' : 'none';
+  row.style.transform = x ? `translateX(${x}px)` : '';
+  card.dataset.x = x;
+}
+
+function closeOpenCard() {
+  if (openCard) setOffset(openCard, 0, true);
+  openCard = null;
+}
+
+function bindSwipe(card) {
+  const row = card.querySelector('.row');
+  const item = findItem(Number(card.dataset.id));
+  let startX = 0, startY = 0, base = 0, dx = 0, dragging = false, moved = false;
+
+  row.addEventListener('pointerdown', e => {
+    startX = e.clientX; startY = e.clientY; base = Number(card.dataset.x || 0);
+    dx = 0; dragging = true; moved = false;
+  });
+  row.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const mx = e.clientX - startX, my = e.clientY - startY;
+    if (!moved) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      if (Math.abs(my) > Math.abs(mx)) { dragging = false; return; } // vertical: let the page scroll
+      moved = true;
+      row.setPointerCapture(e.pointerId);
+      if (openCard && openCard !== card) closeOpenCard();
+    }
+    dx = mx;
+    setOffset(card, Math.max(-OPEN_END - 30, Math.min(OPEN_START + 30, base + dx)), false);
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (!moved) return;
+    const x = base + dx;
+    if (x < -OPEN_END / 2) { setOffset(card, -OPEN_END, true); openCard = card; }
+    else if (x > OPEN_START / 2) { setOffset(card, OPEN_START, true); openCard = card; }
+    else { setOffset(card, 0, true); if (openCard === card) openCard = null; }
+  };
+  row.addEventListener('pointerup', end);
+  row.addEventListener('pointercancel', end);
+  row.addEventListener('click', () => {
+    if (moved) return;
+    if (openCard) { closeOpenCard(); return; }
+    share(item);
+  });
+  row.addEventListener('keydown', e => { if (e.key === 'Enter') share(item); });
+  card.querySelectorAll('.act').forEach(b => b.addEventListener('click', () => {
+    closeOpenCard();
+    if (b.dataset.act === 'edit') openForm(item);
+    if (b.dataset.act === 'done') setDone(item, !item.done);
+    if (b.dataset.act === 'delete') removeItem(item);
+  }));
+}
+
+/* ---------- Sharing ---------- */
 function findItem(id) {
   return (state.all || []).find(i => i.id === id);
-}
-
-function detailRows(item) {
-  return [
-    ['نوع العقار', item.type],
-    ['المنطقة', item.neighborhood],
-    ['الموقع', item.location_type],
-    ['السكة', item.sekka],
-    ['المساحة م²', item.area ? Number(item.area).toLocaleString('en-US') : ''],
-    ['الأدوار', item.floors],
-    ['سرداب', item.basement],
-    ['نظام شقق', item.apt_system],
-    ['المواقف', item.parking],
-    ['ميزة إضافية', item.other_feature]
-  ].filter(r => r[1]);
 }
 
 // WhatsApp text: values only, no field names, same order for every item. Empty fields are left out.
@@ -406,66 +457,31 @@ function shareText(item) {
   return lines.join('\n');
 }
 
-async function openSheet(id) {
-  const item = findItem(id);
-  if (!item) return;
-  const photos = item.images.map(p => state.urls[p]).filter(Boolean);
-  const contact = [item.contact_name, item.contact_phone].filter(Boolean).join(' ');
-  const rows = detailRows(item);
-  if (contact) rows.push([item.kind === 'offer' ? 'المالك' : 'العميل', contact]);
-  if (item.notes) rows.push(['ملاحظات', item.notes]);
-
-  $('sheet').innerHTML = `
-    <div class="grip"></div>
-    ${photos.length ? `<div class="gallery">${photos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
-    <h2>${esc(titleOf(item))}</h2>
-    <div class="price">${esc(formatPrice(item))}</div>
-    <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-    <div class="actions">
-      <button class="btn" type="button" id="share-btn">مشاركة على الواتساب</button>
-      <div class="btn-row">
-        <button class="btn ghost" type="button" id="edit-btn">تعديل</button>
-        <button class="btn ghost" type="button" id="done-btn">${item.done ? 'رجّعه' : item.kind === 'offer' ? 'انباع' : 'خلص'}</button>
-        <button class="btn quiet" type="button" id="delete-btn">حذف</button>
-      </div>
-    </div>`;
-  $('sheet').classList.remove('hidden');
-  $('sheet-backdrop').classList.remove('hidden');
-
-  $('share-btn').addEventListener('click', () => share(item));
-  $('edit-btn').addEventListener('click', () => { closeSheet(); openForm(item); });
-  $('delete-btn').addEventListener('click', () => removeItem(item));
-  $('done-btn').addEventListener('click', () => setDone(item, !item.done));
-
-  // Prepare photo files now, so the share button can open the share menu right away.
-  state.sheetFiles = [];
-  if (item.kind === 'offer' && photos.length && navigator.canShare) {
-    const files = await Promise.all(photos.slice(0, 1).map(async (u, i) => {
-      try {
-        const blob = await (await fetch(u)).blob();
-        return new File([blob], `photo-${i + 1}.jpg`, { type: 'image/jpeg' });
-      } catch { return null; }
-    }));
-    state.sheetFiles = files.filter(Boolean);
+// Fetch each offer's first photo ahead of time, so a tap can open the share menu right away
+// (phones only allow the share menu straight after a tap, with no waiting in between).
+async function prepareShareFiles(items) {
+  if (!navigator.canShare) return;
+  for (const item of items) {
+    const url = item.kind === 'offer' && state.urls[item.images[0]];
+    if (!url || state.shareFiles[item.id]?.url === url) continue;
+    try {
+      const blob = await (await fetch(url)).blob();
+      state.shareFiles[item.id] = { url, file: new File([blob], 'photo.jpg', { type: 'image/jpeg' }) };
+    } catch { /* share text only */ }
   }
 }
 
-function closeSheet() {
-  $('sheet').classList.add('hidden');
-  $('sheet-backdrop').classList.add('hidden');
-}
-$('sheet-backdrop').addEventListener('click', closeSheet);
-
 function share(item) {
   const text = shareText(item);
-  const files = state.sheetFiles;
+  const f = state.shareFiles[item.id];
+  const files = f && item.images[0] && state.urls[item.images[0]] === f.url ? [f.file] : [];
   if (files.length && navigator.canShare({ files })) {
     // Some phones drop the text when sharing photos, so copy it too.
     navigator.clipboard?.writeText(text).catch(() => {});
     navigator.share({ files, text }).catch(err => {
       if (err.name !== 'AbortError') location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
     });
-    toast('نسخنا النص. لو ما ظهر مع الصور، الصقه في الرسالة.');
+    toast('نسخنا النص. لو ما ظهر مع الصورة، الصقه في الرسالة.');
     return;
   }
   location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -474,7 +490,6 @@ function share(item) {
 async function setDone(item, done) {
   const { error } = await sb.from('items').update({ done }).eq('id', item.id);
   if (error) { toast('ما تغيّر: ' + error.message); return; }
-  closeSheet();
   toast(done ? 'انشال من القائمة. تلقاه تحت في "اللي خلصت".' : 'رجع للقائمة');
   loadItems();
 }
@@ -484,7 +499,6 @@ async function removeItem(item) {
   const { error } = await sb.from('items').delete().eq('id', item.id);
   if (error) { toast('ما انحذف: ' + error.message); return; }
   if (item.images.length) await sb.storage.from('photos').remove(item.images);
-  closeSheet();
   toast('انحذف');
   loadItems();
 }
@@ -674,7 +688,7 @@ async function saveItem(e) {
     const q = state.editing
       ? sb.from('items').update(row).eq('id', state.editing.id).select('id').single()
       : sb.from('items').insert(row).select('id').single();
-    const { data: saved, error } = await q;
+    const { error } = await q;
     if (error) throw error;
     if (state.editing) {
       const dropped = state.editing.images.filter(p => !images.includes(p));
@@ -682,10 +696,9 @@ async function saveItem(e) {
     }
     state.tab = kind;
     state.dirty = false;
-    toast('انحفظ. تقدر تشاركه الحين.');
+    toast('انحفظ. اضغط عليه عشان تشاركه.');
     await loadItems();
     showList();
-    openSheet(saved.id);
   } catch (err) {
     toast('ما انحفظ: ' + (err.message || err));
     btn.disabled = false;
@@ -788,7 +801,6 @@ function parsePaste() {
   }
   if (out.location_type) { setLocation(out.location_type); n++; }
   if (out.sekka) { setSekka(out.sekka); n++; }
-  if (!$('f-notes').value.trim()) $('f-notes').value = raw;
   state.dirty = true;
   toast(n ? `عبّينا ${n} حقول. راجعها قبل الحفظ.` : 'ما لقينا بيانات واضحة في النص. عبّيها يدوي.');
 }
