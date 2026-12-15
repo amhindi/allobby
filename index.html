@@ -177,16 +177,14 @@ const sb = createClient(
 );
 
 /* ---------- Options (same as the earlier prototype) ---------- */
-const TYPES = ['فيلا سكنية', 'بيت', 'بيت حكومي', 'دور كامل', 'شقة', 'شقة تمليك', 'أرض فضاء', 'عمارة استثمارية', 'شاليه'];
+const TYPES = ['بيت', 'أرض', 'شاليه'];
 const FLOORS = ['١ دور', '١ ونصف دور', '٢ دور', '٢ ونصف دور', '٣ أدوار', '٣ وربع دور'];
 const YESNO = ['نعم', 'لا'];
 const APT = ['فقط الأدوار العليا', 'كامل المنزل'];
 const PARKING = Array.from({ length: 15 }, (_, i) => String(i + 1));
 const LOCATIONS = ['شارع واحد', 'زاوية', 'بطن وظهر', 'رأس 3 شوارع'];
-const PURPOSE = {
-  offer: { sale: 'للبيع', rent: 'للإيجار' },
-  request: { sale: 'مطلوب للشراء', rent: 'مطلوب للإيجار' }
-};
+const SEKKA = ['سكة نافذة', 'سكة مسدودة', 'مو على سكة'];
+const LEAD = { offer: 'للبيع', request: 'مطلوب للشراء' };
 const AREAS = [
   'عبدالله السالم', 'ضاحية عبدالله السالم', 'الشويخ السكنية', 'الشويخ', 'النزهة', 'الفيحاء', 'العديلية',
   'الروضة', 'الخالدية', 'قرطبة', 'السرة', 'اليرموك', 'كيفان', 'الشامية', 'الدسمة', 'الدعية',
@@ -228,13 +226,15 @@ function toast(msg) {
 function formatPrice(item) {
   if (!item.price) return '';
   const n = Number(item.price).toLocaleString('en-US');
-  return item.purpose === 'rent' ? `${n} د.ك شهرياً` : `${n} د.ك`;
+  return `${n} د.ك`;
 }
 
 function titleOf(item) {
-  const p = PURPOSE[item.kind][item.purpose] || PURPOSE[item.kind].sale;
+  const p = LEAD[item.kind];
   const t = item.type || 'عقار';
-  return item.neighborhood ? `${p} ${t} في ${item.neighborhood}` : `${p} ${t}`;
+  // A request can name several areas: "في الروضة أو قرطبة".
+  const area = item.kind === 'request' ? (item.neighborhood || '').split('، ').join(' أو ') : item.neighborhood;
+  return area ? `${p} ${t} في ${area}` : `${p} ${t}`;
 }
 
 /* ---------- Auth ---------- */
@@ -354,6 +354,7 @@ function detailRows(item) {
     ['نوع العقار', item.type],
     ['المنطقة', item.neighborhood],
     ['الموقع', item.location_type],
+    ['السكة', item.sekka],
     ['المساحة م²', item.area ? Number(item.area).toLocaleString('en-US') : ''],
     ['الأدوار', item.floors],
     ['سرداب', item.basement],
@@ -363,14 +364,33 @@ function detailRows(item) {
   ].filter(r => r[1]);
 }
 
+// WhatsApp text: values only, no field names, same order for every item. Empty fields are left out.
+const westernDigits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function parkingText(n) {
+  n = Number(n);
+  if (n === 1) return 'موقف واحد';
+  if (n === 2) return 'موقفين';
+  return n <= 10 ? `${n} مواقف` : `${n} موقف`;
+}
 function shareText(item) {
-  const lines = [`*${titleOf(item)}*`];
+  const join = parts => parts.filter(Boolean).join('، ');
+  const sekka = item.sekka === 'مو على سكة' ? item.sekka : item.sekka ? `على ${item.sekka}` : '';
+  const floors = item.floors ? westernDigits(item.floors) : '';
+  const basement = item.basement === 'نعم' ? 'مع سرداب' : item.basement === 'لا' ? 'بدون سرداب' : '';
+  const apt = item.apt_system === 'كامل المنزل' ? 'كامل البيت شقق' : item.apt_system ? 'الأدوار العليا شقق' : '';
+  const body = [
+    join([item.location_type, sekka]),
+    item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '',
+    floors && basement ? `${floors} ${basement}` : floors || basement,
+    apt,
+    join([item.parking && parkingText(item.parking), item.other_feature]),
+    item.paci_url || ''
+  ].filter(Boolean);
   const price = formatPrice(item);
-  if (price) lines.push(`${item.kind === 'request' ? 'الميزانية' : 'السعر'}: *${price}*`);
-  lines.push('');
-  detailRows(item).forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
-  if (item.paci_url) lines.push('', `العنوان الآلي: ${item.paci_url}`);
-  return lines.join('\n').trim();
+  const lines = [`*${titleOf(item)}*`];
+  if (body.length) lines.push('', ...body);
+  if (price) lines.push('', item.kind === 'request' ? `*الميزانية بحدود ${price}*` : `*${price}*`);
+  return lines.join('\n');
 }
 
 async function openSheet(id) {
@@ -452,9 +472,10 @@ const opts = (list, val) => `<option value="">غير محدد</option>` + list.m
 function openForm(item) {
   const kind = item ? item.kind : state.tab;
   const isOffer = kind === 'offer';
-  const v = item || { purpose: 'sale', images: [] };
+  const v = item || { images: [] };
   state.editing = item;
   state.location = v.location_type || '';
+  state.sekka = v.sekka || '';
   state.draftPhotos = (v.images || []).map(path => ({ path }));
 
   $('view-list').classList.add('hidden');
@@ -481,14 +502,7 @@ function openForm(item) {
     <fieldset>
       <legend>العقار والمنطقة</legend>
       <div class="grid">
-        <div>
-          <label for="f-purpose">${isOffer ? 'بيع أو إيجار' : 'شراء أو إيجار'}</label>
-          <select id="f-purpose">
-            <option value="sale" ${v.purpose === 'sale' ? 'selected' : ''}>${isOffer ? 'للبيع' : 'شراء'}</option>
-            <option value="rent" ${v.purpose === 'rent' ? 'selected' : ''}>${isOffer ? 'للإيجار' : 'إيجار'}</option>
-          </select>
-        </div>
-        <div>
+        <div class="full">
           <label for="f-type">نوع العقار</label>
           <select id="f-type">${opts(TYPES, v.type)}</select>
         </div>
@@ -498,7 +512,11 @@ function openForm(item) {
         </div>
         <div class="full">
           <label>الموقع</label>
-          <div class="chips" id="f-location">${LOCATIONS.map(l => `<button type="button" class="chip" data-loc="${esc(l)}" aria-pressed="${l === state.location}">${esc(l)}</button>`).join('')}</div>
+          <div class="chips" id="f-location">${LOCATIONS.map(l => `<button type="button" class="chip" data-val="${esc(l)}" aria-pressed="${l === state.location}">${esc(l)}</button>`).join('')}</div>
+        </div>
+        <div class="full">
+          <label>السكة</label>
+          <div class="chips" id="f-sekka">${SEKKA.map(l => `<button type="button" class="chip" data-val="${esc(l)}" aria-pressed="${l === state.sekka}">${esc(l)}</button>`).join('')}</div>
         </div>
         ${isOffer ? `<div class="full">
           <label for="f-paci">العنوان الآلي</label>
@@ -553,9 +571,12 @@ function openForm(item) {
   $('item-form').addEventListener('input', e => { state.dirty = true; e.target.classList.remove('filled'); });
   $('parse-btn').addEventListener('click', parsePaste);
   $('f-location').addEventListener('click', e => {
-    const loc = e.target.dataset?.loc;
-    if (!loc) return;
-    setLocation(state.location === loc ? '' : loc);
+    const v = e.target.dataset?.val;
+    if (v) { setLocation(state.location === v ? '' : v); state.dirty = true; }
+  });
+  $('f-sekka').addEventListener('click', e => {
+    const v = e.target.dataset?.val;
+    if (v) { setSekka(state.sekka === v ? '' : v); state.dirty = true; }
   });
   $('item-form').addEventListener('submit', saveItem);
   if (isOffer) renderPhotos();
@@ -564,7 +585,12 @@ function openForm(item) {
 
 function setLocation(loc) {
   state.location = loc;
-  document.querySelectorAll('#f-location .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.loc === loc)));
+  document.querySelectorAll('#f-location .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.val === loc)));
+}
+
+function setSekka(val) {
+  state.sekka = val;
+  document.querySelectorAll('#f-sekka .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.val === val)));
 }
 
 function renderPhotos() {
@@ -603,10 +629,11 @@ async function saveItem(e) {
     const val = id => ($(id)?.value || '').trim() || null;
     const row = {
       kind,
-      purpose: $('f-purpose').value,
+      purpose: 'sale',
       type: val('f-type'),
       neighborhood: val('f-neighborhood'),
       location_type: state.location || null,
+      sekka: state.sekka || null,
       paci_url: val('f-paci'),
       price: val('f-price'),
       area: val('f-area'),
@@ -652,22 +679,17 @@ function parseText(raw) {
   const text = normalizeDigits(raw);
   const out = {};
 
-  if (/(لل[إا]يجار|[إا]يجار|مؤجر|استئجار)/.test(text)) out.purpose = 'rent';
-  else if (/(للبيع|بيع|للشراء|شراء|سوم|مطلوب)/.test(text)) out.purpose = 'sale';
-
+  // Sale only. Types: بيت، أرض، شاليه. Anything else (دور، شقة، عمارة) stays empty for the broker to pick.
   const typeRules = [
-    ['فيلا سكنية', /(فيلا|فيله|قسيمة|قسيمه|قسايم)/],
-    ['شاليه', /(شاليه|شالية)/],
-    ['عمارة استثمارية', /(عمارة|عماره|بناية|بنايه)/],
-    ['دور كامل', /(دور كامل|دور أرضي|دور ارضي|دور اول|دور أول|دور ثاني)/],
-    ['أرض فضاء', /(^|[^\u0600-\u06FF])(أرض|ارض)(?!ي)/],
-    ['شقة تمليك', /(شقة تمليك|شقه تمليك)/],
-    ['شقة', /(شقة|شقه)/],
-    ['بيت حكومي', /(بيت|منزل)\s*(حكومي|اسكان|إسكان)/],
-    ['بيت', /(بيت|منزل)/]
+    ['شاليه', /(شاليه|شالية|شاليهات|الخيران|بنيدر|النويصيب|الزور|الجليعة|الضباعية)/],
+    ['بيت', /(بيت|منزل|فيلا|فيله|دار(?![\u0600-\u06FF]))/],
+    ['أرض', /((^|[^\u0600-\u06FF])(أرض|ارض)(?!ي)|قسيمة|قسيمه|قسايم|فضاء)/]
   ];
   const t = typeRules.find(([, re]) => re.test(text));
   if (t) out.type = t[0];
+
+  if (/سك[ةه]\s*(مسدود|مقفول)/.test(text)) out.sekka = 'سكة مسدودة';
+  else if (/سك[ةه]\s*(نافذ|مفتوح)/.test(text)) out.sekka = 'سكة نافذة';
 
   // Collect every known area, longest first, so "جنوب السرة" is not also read as "السرة".
   const found = [];
@@ -733,7 +755,7 @@ function parsePaste() {
   if (!raw) { toast('الصق النص أول'); return; }
   const out = parseText(raw);
   const map = {
-    purpose: 'f-purpose', type: 'f-type', neighborhood: 'f-neighborhood', paci_url: 'f-paci',
+    type: 'f-type', neighborhood: 'f-neighborhood', paci_url: 'f-paci',
     price: 'f-price', area: 'f-area', floors: 'f-floors', basement: 'f-basement',
     apt_system: 'f-apt', parking: 'f-parking', other_feature: 'f-other', contact_phone: 'f-phone'
   };
@@ -742,12 +764,14 @@ function parsePaste() {
     if (out[k] != null && $(id)) { $(id).value = out[k]; $(id).classList.add('filled'); n++; }
   }
   if (out.location_type) { setLocation(out.location_type); n++; }
+  if (out.sekka) { setSekka(out.sekka); n++; }
   if (!$('f-notes').value.trim()) $('f-notes').value = raw;
   state.dirty = true;
   toast(n ? `عبّينا ${n} حقول. راجعها قبل الحفظ.` : 'ما لقينا بيانات واضحة في النص. عبّيها يدوي.');
 }
 
 window.__parseText = parseText; // used by tests
+window.__shareText = shareText;
 </script>
 </body>
 </html>
