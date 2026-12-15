@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>اللوبي العقاري</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #000000;
+    --graphite: #3a3a3a;
+    --stone: #767676;
+    --mist: #dcdcdc;
+    --fog: #f4f4f4;
+    --paper: #ffffff;
+    --r: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--fog); }
+  body {
+    font-family: "IBM Plex Sans Arabic", -apple-system, "SF Arabic", sans-serif;
+    color: var(--ink); font-size: 15px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .hidden { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+
+  .shell { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--paper); position: relative; padding-bottom: 96px; }
+
+  /* Header */
+  header { background: var(--ink); color: var(--paper); padding: 14px 16px 0; position: sticky; top: 0; z-index: 10; }
+  .brand { display: flex; align-items: center; justify-content: space-between; }
+  .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; }
+  .linkbtn { background: none; border: 0; color: #bdbdbd; font-size: 13px; padding: 6px 0; }
+  .tabs { display: flex; gap: 22px; margin-top: 10px; }
+  .tab { background: none; border: 0; color: #9a9a9a; font-size: 15px; font-weight: 600; padding: 8px 0 10px; border-bottom: 3px solid transparent; }
+  .tab[aria-selected="true"] { color: var(--paper); border-bottom-color: var(--paper); }
+  .tab .count { font-weight: 400; margin-right: 6px; }
+
+  /* List */
+  .list { padding: 8px 16px; }
+  .row { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--mist); background: none; border-top: 0; border-inline: 0; width: 100%; text-align: right; }
+  .thumb { width: 76px; height: 76px; flex-shrink: 0; border-radius: var(--r); background: var(--fog); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--stone); font-size: 12px; font-weight: 600; text-align: center; padding: 4px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .row-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { color: var(--stone); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .price { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.2; }
+  .price small { font-size: 12px; font-weight: 500; color: var(--stone); letter-spacing: 0; }
+  .empty { text-align: center; padding: 64px 24px; color: var(--stone); }
+  .empty strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+
+  /* Bottom action */
+  .dock { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--paper) 70%, transparent); z-index: 5; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: var(--r); border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); font-weight: 700; font-size: 16px; text-decoration: none; }
+  .btn.ghost { background: var(--paper); color: var(--ink); }
+  .btn.quiet { border-color: var(--mist); background: var(--paper); color: var(--graphite); font-weight: 600; }
+  .btn:disabled { opacity: .5; }
+  .btn-row { display: flex; gap: 10px; }
+
+  /* Form */
+  .form { padding: 16px; display: flex; flex-direction: column; gap: 22px; }
+  .form-head { display: flex; align-items: center; justify-content: space-between; }
+  .form-head h2 { font-size: 18px; font-weight: 700; }
+  .back { background: none; border: 0; font-size: 14px; color: var(--graphite); padding: 6px 0; }
+  .paste { background: var(--fog); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .paste h3 { font-size: 15px; font-weight: 700; }
+  .paste p { font-size: 13px; color: var(--graphite); }
+  fieldset { border: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  legend { font-size: 15px; font-weight: 700; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); width: 100%; margin-bottom: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--graphite); margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--mist); border-radius: var(--r); background: var(--paper); font-size: 16px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: none; }
+  textarea { resize: vertical; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 8px 12px; border: 1px solid var(--mist); border-radius: var(--r); background: var(--paper); font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .photo { position: relative; aspect-ratio: 1; border-radius: var(--r); overflow: hidden; background: var(--fog); }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .photo button { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--ink); color: var(--paper); font-size: 14px; line-height: 1; }
+  .add-photo { aspect-ratio: 1; border: 1.5px dashed var(--stone); border-radius: var(--r); display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--stone); cursor: pointer; margin: 0; }
+
+  /* Sheet */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; }
+  .sheet { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: var(--paper); border-radius: 12px 12px 0 0; max-height: 92vh; overflow-y: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); z-index: 21; animation: up .22s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+  .grip { width: 40px; height: 4px; background: var(--mist); border-radius: 2px; margin: 4px auto 12px; }
+  .gallery { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 14px; padding: 0 16px; scroll-snap-type: x mandatory; }
+  .gallery img { height: 220px; max-width: 88%; object-fit: cover; border-radius: var(--r); scroll-snap-align: start; }
+  .sheet h2 { font-size: 18px; font-weight: 700; line-height: 1.4; }
+  .sheet .price { font-size: 26px; margin: 6px 0 14px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; padding: 14px 0; border-top: 1px solid var(--mist); border-bottom: 1px solid var(--mist); margin-bottom: 16px; font-size: 14px; }
+  dt { color: var(--stone); }
+  dd { font-weight: 500; word-break: break-word; }
+  .sheet .actions { display: flex; flex-direction: column; gap: 10px; }
+
+  /* Login */
+  .login { padding: 72px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .login h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; }
+  .login p { color: var(--graphite); }
+
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: var(--r); font-size: 14px; font-weight: 600; z-index: 30; max-width: 90vw; text-align: center; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Login -->
+  <section id="view-login" class="login hidden">
+    <h1>اللوبي العقاري</h1>
+    <p>عروضك وطلباتك في مكان واحد، وتشاركها على الواتساب بضغطة.</p>
+    <form id="login-form" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      <div>
+        <label for="login-email">إيميلك</label>
+        <input id="login-email" type="email" required dir="ltr" placeholder="name@example.com" autocomplete="email">
+      </div>
+      <button class="btn" type="submit">أرسل رابط الدخول</button>
+    </form>
+    <p id="login-sent" class="hidden">أرسلنا لك رابط على الإيميل. افتحه من هذا الجوال وبتدخل على طول.</p>
+  </section>
+
+  <!-- App -->
+  <div id="view-app" class="hidden">
+    <header>
+      <div class="brand">
+        <h1>اللوبي العقاري</h1>
+        <button class="linkbtn" type="button" id="logout-btn">خروج</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="offer">العروض<span class="count num" id="count-offer"></span></button>
+        <button class="tab" role="tab" data-tab="request">الطلبات<span class="count num" id="count-request"></span></button>
+      </div>
+    </header>
+
+    <main id="view-list" class="list"></main>
+    <main id="view-form" class="hidden"></main>
+
+    <div class="dock" id="dock">
+      <button class="btn" type="button" id="new-btn"></button>
+    </div>
+  </div>
+</div>
+
+<div id="sheet-backdrop" class="backdrop hidden"></div>
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+
+const sb = createClient(
+  'https://rlujjkpxrfjxjmzjtvml.supabase.co',
+  'sb_publishable_looaccG5cNrLnK0qZX8VHg_1zKZ3mkL'
+);
+
+/* ---------- Options (same as the earlier prototype) ---------- */
+const TYPES = ['فيلا سكنية', 'بيت حكومي', 'دور كامل', 'شقة تمليك', 'شقة للإيجار', 'أرض فضاء', 'عمارة استثمارية', 'شاليه'];
+const FLOORS = ['١ دور', '١ ونصف دور', '٢ دور', '٢ ونصف دور', '٣ أدوار', '٣ وربع دور'];
+const YESNO = ['نعم', 'لا'];
+const APT = ['فقط الأدوار العليا', 'كامل المنزل'];
+const PARKING = Array.from({ length: 15 }, (_, i) => String(i + 1));
+const LOCATIONS = ['شارع واحد', 'زاوية', 'بطن وظهر', 'رأس 3 شوارع'];
+const PURPOSE = {
+  offer: { sale: 'للبيع', rent: 'للإيجار' },
+  request: { sale: 'مطلوب للشراء', rent: 'مطلوب للإيجار' }
+};
+const AREAS = [
+  'عبدالله السالم', 'ضاحية عبدالله السالم', 'الشويخ السكنية', 'الشويخ', 'النزهة', 'الفيحاء', 'العديلية',
+  'الروضة', 'الخالدية', 'قرطبة', 'السرة', 'اليرموك', 'كيفان', 'الشامية', 'الدسمة', 'الدعية',
+  'المنصورية', 'القادسية', 'غرناطة', 'الصليبيخات', 'الدوحة', 'النهضة', 'جابر الأحمد', 'شمال غرب الصليبيخات',
+  'القيروان', 'حولي', 'الشعب', 'السالمية', 'الرميثية', 'سلوى', 'بيان', 'مشرف', 'مبارك العبدالله',
+  'الجابرية', 'الزهراء', 'حطين', 'الشهداء', 'الصديق', 'السلام', 'جنوب السرة', 'صباح السالم',
+  'المسيلة', 'المسايل', 'أبو فطيرة', 'ابو فطيرة', 'أبو الحصانية', 'ابو الحصانية', 'الفنيطيس',
+  'العدان', 'القصور', 'القرين', 'مبارك الكبير', 'صباح الأحمد', 'الخيران', 'الوفرة', 'الفحيحيل',
+  'المنقف', 'أبو حليفة', 'ابو حليفة', 'المهبولة', 'الفنطاس', 'العقيلة', 'الرقة', 'هدية',
+  'الصباحية', 'الأحمدي', 'جابر العلي', 'فهد الأحمد', 'علي صباح السالم', 'أم الهيمان',
+  'الفروانية', 'خيطان', 'العمرية', 'الرابية', 'الرحاب', 'اشبيلية', 'إشبيلية', 'العارضية',
+  'الفردوس', 'صباح الناصر', 'عبدالله المبارك', 'غرب عبدالله المبارك', 'جنوب عبدالله المبارك',
+  'الجهراء', 'النسيم', 'العيون', 'الواحة', 'القصر', 'تيماء', 'النعيم', 'سعد العبدالله', 'المطلاع'
+].sort((a, b) => b.length - a.length);
+
+/* ---------- State ---------- */
+const state = {
+  user: null,
+  tab: 'offer',
+  items: { offer: [], request: [] },
+  urls: {},            // storage path -> signed url
+  editing: null,       // item being edited, or null for new
+  draftPhotos: [],     // [{ path }] existing or [{ file, url }] new
+  location: '',
+  sheetFiles: []       // photo files ready for sharing
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function formatPrice(item) {
+  if (!item.price) return '';
+  const n = Number(item.price).toLocaleString('en-US');
+  return item.purpose === 'rent' ? `${n} د.ك شهرياً` : `${n} د.ك`;
+}
+
+function titleOf(item) {
+  const p = PURPOSE[item.kind][item.purpose] || PURPOSE[item.kind].sale;
+  const t = item.type || 'عقار';
+  return item.neighborhood ? `${p} ${t} في ${item.neighborhood}` : `${p} ${t}`;
+}
+
+/* ---------- Auth ---------- */
+$('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  btn.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({
+    email: $('login-email').value.trim(),
+    options: { emailRedirectTo: location.origin + location.pathname }
+  });
+  btn.disabled = false;
+  if (error) { toast('ما قدرنا نرسل الرابط: ' + error.message); return; }
+  $('login-sent').classList.remove('hidden');
+});
+
+$('logout-btn').addEventListener('click', () => sb.auth.signOut());
+
+let authReady = false;
+sb.auth.onAuthStateChange((_event, session) => {
+  const user = session?.user || null;
+  if (authReady && user?.id === state.user?.id) return;
+  authReady = true;
+  state.user = user;
+  $('view-login').classList.toggle('hidden', !!user);
+  $('view-app').classList.toggle('hidden', !user);
+  if (user) loadItems();
+});
+
+/* ---------- Data ---------- */
+async function loadItems() {
+  const { data, error } = await sb.from('items').select('*').order('created_at', { ascending: false });
+  if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
+  state.items.offer = data.filter(i => i.kind === 'offer');
+  state.items.request = data.filter(i => i.kind === 'request');
+  await signPaths(data.flatMap(i => i.images));
+  renderList();
+}
+
+async function signPaths(paths) {
+  const missing = paths.filter(p => !state.urls[p]);
+  if (!missing.length) return;
+  const { data } = await sb.storage.from('photos').createSignedUrls(missing, 60 * 60 * 24);
+  (data || []).forEach(d => { if (d.signedUrl) state.urls[d.path] = d.signedUrl; });
+}
+
+async function compressImage(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.82));
+}
+
+/* ---------- List ---------- */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  state.tab = t.dataset.tab;
+  showList();
+}));
+$('new-btn').addEventListener('click', () => openForm(null));
+
+function showList() {
+  $('view-form').classList.add('hidden');
+  $('view-list').classList.remove('hidden');
+  $('dock').classList.remove('hidden');
+  renderList();
+  scrollTo(0, 0);
+}
+
+function renderList() {
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === state.tab)));
+  $('count-offer').textContent = state.items.offer.length || '';
+  $('count-request').textContent = state.items.request.length || '';
+  const isOffer = state.tab === 'offer';
+  $('new-btn').textContent = isOffer ? '+ عرض جديد' : '+ طلب جديد';
+
+  const items = state.items[state.tab];
+  if (!items.length) {
+    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>`;
+    return;
+  }
+  $('view-list').innerHTML = items.map(item => {
+    const img = item.images[0] && state.urls[item.images[0]];
+    const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', item.contact_name].filter(Boolean).join('، ');
+    return `
+      <button class="row" type="button" data-id="${item.id}">
+        <div class="thumb">${img ? `<img src="${esc(img)}" alt="">` : esc(item.type || '')}</div>
+        <div class="row-body">
+          <div>
+            <div class="row-title">${esc(titleOf(item))}</div>
+            <div class="row-sub">${esc(sub) || '&nbsp;'}</div>
+          </div>
+          <div class="price">${esc(formatPrice(item)) || '<small>بدون سعر</small>'}</div>
+        </div>
+      </button>`;
+  }).join('');
+  $('view-list').querySelectorAll('.row').forEach(r => r.addEventListener('click', () => openSheet(Number(r.dataset.id))));
+}
+
+/* ---------- Detail sheet ---------- */
+function findItem(id) {
+  return state.items.offer.find(i => i.id === id) || state.items.request.find(i => i.id === id);
+}
+
+function detailRows(item) {
+  return [
+    ['نوع العقار', item.type],
+    ['المنطقة', item.neighborhood],
+    ['الموقع', item.location_type],
+    ['المساحة م²', item.area ? Number(item.area).toLocaleString('en-US') : ''],
+    ['الأدوار', item.floors],
+    ['سرداب', item.basement],
+    ['نظام شقق', item.apt_system],
+    ['المواقف', item.parking],
+    ['ميزة إضافية', item.other_feature]
+  ].filter(r => r[1]);
+}
+
+function shareText(item) {
+  const lines = [`*${titleOf(item)}*`];
+  const price = formatPrice(item);
+  if (price) lines.push(`${item.kind === 'request' ? 'الميزانية' : 'السعر'}: *${price}*`);
+  lines.push('');
+  detailRows(item).forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
+  if (item.paci_url) lines.push('', `العنوان الآلي: ${item.paci_url}`);
+  return lines.join('\n').trim();
+}
+
+async function openSheet(id) {
+  const item = findItem(id);
+  if (!item) return;
+  const photos = item.images.map(p => state.urls[p]).filter(Boolean);
+  const contact = [item.contact_name, item.contact_phone].filter(Boolean).join(' ');
+  const rows = detailRows(item);
+  if (contact) rows.push([item.kind === 'offer' ? 'المالك' : 'العميل', contact]);
+  if (item.notes) rows.push(['ملاحظات', item.notes]);
+
+  $('sheet').innerHTML = `
+    <div class="grip"></div>
+    ${photos.length ? `<div class="gallery">${photos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
+    <h2>${esc(titleOf(item))}</h2>
+    <div class="price">${esc(formatPrice(item))}</div>
+    <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <div class="actions">
+      <button class="btn" type="button" id="share-btn">مشاركة على الواتساب</button>
+      <div class="btn-row">
+        <button class="btn ghost" type="button" id="edit-btn">تعديل</button>
+        <button class="btn quiet" type="button" id="delete-btn">حذف</button>
+      </div>
+    </div>`;
+  $('sheet').classList.remove('hidden');
+  $('sheet-backdrop').classList.remove('hidden');
+
+  $('share-btn').addEventListener('click', () => share(item));
+  $('edit-btn').addEventListener('click', () => { closeSheet(); openForm(item); });
+  $('delete-btn').addEventListener('click', () => removeItem(item));
+
+  // Prepare photo files now, so the share button can open the share menu right away.
+  state.sheetFiles = [];
+  if (item.kind === 'offer' && photos.length && navigator.canShare) {
+    const files = await Promise.all(photos.slice(0, 4).map(async (u, i) => {
+      try {
+        const blob = await (await fetch(u)).blob();
+        return new File([blob], `photo-${i + 1}.jpg`, { type: 'image/jpeg' });
+      } catch { return null; }
+    }));
+    state.sheetFiles = files.filter(Boolean);
+  }
+}
+
+function closeSheet() {
+  $('sheet').classList.add('hidden');
+  $('sheet-backdrop').classList.add('hidden');
+}
+$('sheet-backdrop').addEventListener('click', closeSheet);
+
+function share(item) {
+  const text = shareText(item);
+  const files = state.sheetFiles;
+  if (files.length && navigator.canShare({ files })) {
+    // Some phones drop the text when sharing photos, so copy it too.
+    navigator.clipboard?.writeText(text).catch(() => {});
+    navigator.share({ files, text }).catch(err => {
+      if (err.name !== 'AbortError') location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    });
+    toast('نسخنا النص. لو ما ظهر مع الصور، الصقه في الرسالة.');
+    return;
+  }
+  location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+async function removeItem(item) {
+  if (!confirm(item.kind === 'offer' ? 'تحذف هذا العرض؟' : 'تحذف هذا الطلب؟')) return;
+  const { error } = await sb.from('items').delete().eq('id', item.id);
+  if (error) { toast('ما انحذف: ' + error.message); return; }
+  if (item.images.length) await sb.storage.from('photos').remove(item.images);
+  closeSheet();
+  toast('انحذف');
+  loadItems();
+}
+
+/* ---------- Form ---------- */
+const opts = (list, val) => `<option value="">غير محدد</option>` + list.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('');
+
+function openForm(item) {
+  const kind = item ? item.kind : state.tab;
+  const isOffer = kind === 'offer';
+  const v = item || { purpose: 'sale', images: [] };
+  state.editing = item;
+  state.location = v.location_type || '';
+  state.draftPhotos = (v.images || []).map(path => ({ path }));
+
+  $('view-list').classList.add('hidden');
+  $('dock').classList.add('hidden');
+  const f = $('view-form');
+  f.classList.remove('hidden');
+  f.innerHTML = `
+  <form class="form" id="item-form" data-kind="${kind}">
+    <div class="form-head">
+      <h2>${item ? (isOffer ? 'تعديل العرض' : 'تعديل الطلب') : (isOffer ? 'عرض جديد' : 'طلب جديد')}</h2>
+      <button class="back" type="button" id="back-btn">رجوع</button>
+    </div>
+
+    <div class="paste">
+      <h3>تعبئة تلقائية</h3>
+      <p>${isOffer ? 'الصق نص العرض من الواتساب ونعبّي الحقول لك.' : 'الصق نص الطلب من الواتساب ونعبّي الحقول لك. راجعها بعدين واحفظ.'}</p>
+      <textarea id="paste-text" rows="4" placeholder="${isOffer ? 'مثال: للبيع فيلا في قرطبة زاوية 500م 3 أدوار وسرداب السعر 685 ألف' : 'مثال: مطلوب بيت للشراء في الروضة أو قرطبة، 400 متر، الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
+      <button class="btn ghost" type="button" id="parse-btn">تعبئة تلقائية</button>
+    </div>
+
+    <fieldset>
+      <legend>العقار والمنطقة</legend>
+      <div class="grid">
+        <div>
+          <label for="f-purpose">${isOffer ? 'بيع أو إيجار' : 'شراء أو إيجار'}</label>
+          <select id="f-purpose">
+            <option value="sale" ${v.purpose === 'sale' ? 'selected' : ''}>${isOffer ? 'للبيع' : 'شراء'}</option>
+            <option value="rent" ${v.purpose === 'rent' ? 'selected' : ''}>${isOffer ? 'للإيجار' : 'إيجار'}</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-type">نوع العقار</label>
+          <select id="f-type">${opts(TYPES, v.type)}</select>
+        </div>
+        <div class="full">
+          <label for="f-neighborhood">المنطقة</label>
+          <input id="f-neighborhood" value="${esc(v.neighborhood)}" placeholder="مثال: قرطبة">
+        </div>
+        <div class="full">
+          <label>الموقع</label>
+          <div class="chips" id="f-location">${LOCATIONS.map(l => `<button type="button" class="chip" data-loc="${esc(l)}" aria-pressed="${l === state.location}">${esc(l)}</button>`).join('')}</div>
+        </div>
+        ${isOffer ? `<div class="full">
+          <label for="f-paci">العنوان الآلي</label>
+          <input id="f-paci" type="url" dir="ltr" value="${esc(v.paci_url)}" placeholder="https://kuwaitfinder.com/...">
+        </div>` : ''}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>السعر والمساحة</legend>
+      <div class="grid">
+        <div>
+          <label for="f-price">${isOffer ? 'السعر د.ك' : 'الميزانية د.ك'}</label>
+          <input id="f-price" type="number" inputmode="numeric" min="0" step="any" value="${esc(v.price)}" dir="ltr">
+        </div>
+        <div>
+          <label for="f-area">المساحة م²</label>
+          <input id="f-area" type="number" inputmode="numeric" min="0" step="any" value="${esc(v.area)}" dir="ltr">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>التفاصيل</legend>
+      <div class="grid">
+        <div><label for="f-floors">الأدوار</label><select id="f-floors">${opts(FLOORS, v.floors)}</select></div>
+        <div><label for="f-basement">سرداب</label><select id="f-basement">${opts(YESNO, v.basement)}</select></div>
+        <div><label for="f-apt">نظام شقق</label><select id="f-apt">${opts(APT, v.apt_system)}</select></div>
+        <div><label for="f-parking">المواقف</label><select id="f-parking">${opts(PARKING, v.parking)}</select></div>
+        <div class="full"><label for="f-other">ميزة إضافية</label><input id="f-other" value="${esc(v.other_feature)}" placeholder="مثال: مصعد، ديوانية"></div>
+      </div>
+    </fieldset>
+
+    ${isOffer ? `<fieldset>
+      <legend>الصور</legend>
+      <div class="photos" id="f-photos"></div>
+    </fieldset>` : ''}
+
+    <fieldset>
+      <legend>${isOffer ? 'المالك' : 'العميل'}</legend>
+      <div class="grid">
+        <div><label for="f-name">${isOffer ? 'اسم المالك' : 'اسم العميل'}</label><input id="f-name" value="${esc(v.contact_name)}"></div>
+        <div><label for="f-phone">رقم التلفون</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
+        <div class="full"><label for="f-notes">ملاحظات</label><textarea id="f-notes" rows="2">${esc(v.notes)}</textarea></div>
+      </div>
+    </fieldset>
+
+    <button class="btn" type="submit" id="save-btn">حفظ</button>
+  </form>`;
+
+  $('back-btn').addEventListener('click', showList);
+  $('parse-btn').addEventListener('click', parsePaste);
+  $('f-location').addEventListener('click', e => {
+    const loc = e.target.dataset?.loc;
+    if (!loc) return;
+    setLocation(state.location === loc ? '' : loc);
+  });
+  $('item-form').addEventListener('submit', saveItem);
+  if (isOffer) renderPhotos();
+  scrollTo(0, 0);
+}
+
+function setLocation(loc) {
+  state.location = loc;
+  document.querySelectorAll('#f-location .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.loc === loc)));
+}
+
+function renderPhotos() {
+  const box = $('f-photos');
+  if (!box) return;
+  box.innerHTML = state.draftPhotos.map((p, i) => `
+    <div class="photo"><img src="${esc(p.url || state.urls[p.path] || '')}" alt=""><button type="button" data-i="${i}" aria-label="شيل الصورة">×</button></div>`).join('')
+    + (state.draftPhotos.length < 8 ? `<label class="add-photo" aria-label="أضف صور">+<input type="file" accept="image/*" multiple hidden id="f-files"></label>` : '');
+  box.querySelectorAll('.photo button').forEach(b => b.addEventListener('click', () => {
+    state.draftPhotos.splice(Number(b.dataset.i), 1);
+    renderPhotos();
+  }));
+  $('f-files')?.addEventListener('change', e => {
+    const files = Array.from(e.target.files).slice(0, 8 - state.draftPhotos.length);
+    files.forEach(file => state.draftPhotos.push({ file, url: URL.createObjectURL(file) }));
+    renderPhotos();
+  });
+}
+
+async function saveItem(e) {
+  e.preventDefault();
+  const kind = e.target.dataset.kind;
+  const btn = $('save-btn');
+  btn.disabled = true;
+  btn.textContent = 'جاري الحفظ...';
+  try {
+    const images = [];
+    for (const p of state.draftPhotos) {
+      if (p.path) { images.push(p.path); continue; }
+      const blob = await compressImage(p.file);
+      const path = `${state.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      images.push(path);
+    }
+    const val = id => ($(id)?.value || '').trim() || null;
+    const row = {
+      kind,
+      purpose: $('f-purpose').value,
+      type: val('f-type'),
+      neighborhood: val('f-neighborhood'),
+      location_type: state.location || null,
+      paci_url: val('f-paci'),
+      price: val('f-price'),
+      area: val('f-area'),
+      floors: val('f-floors'),
+      basement: val('f-basement'),
+      apt_system: val('f-apt'),
+      parking: val('f-parking'),
+      other_feature: val('f-other'),
+      contact_name: val('f-name'),
+      contact_phone: val('f-phone'),
+      notes: val('f-notes'),
+      raw_text: val('paste-text'),
+      images
+    };
+    const q = state.editing
+      ? sb.from('items').update(row).eq('id', state.editing.id)
+      : sb.from('items').insert(row);
+    const { error } = await q;
+    if (error) throw error;
+    if (state.editing) {
+      const dropped = state.editing.images.filter(p => !images.includes(p));
+      if (dropped.length) await sb.storage.from('photos').remove(dropped);
+    }
+    state.tab = kind;
+    toast('انحفظ');
+    await loadItems();
+    showList();
+  } catch (err) {
+    toast('ما انحفظ: ' + (err.message || err));
+    btn.disabled = false;
+    btn.textContent = 'حفظ';
+  }
+}
+
+/* ---------- Paste parser (from the earlier prototype, fixed and shared by offers and requests) ---------- */
+function normalizeDigits(s) {
+  return String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
+function parseText(raw) {
+  const text = normalizeDigits(raw);
+  const out = {};
+
+  if (/(لل[إا]يجار|[إا]يجار|مؤجر|استئجار)/.test(text)) out.purpose = 'rent';
+  else if (/(للبيع|بيع|للشراء|شراء|سوم)/.test(text)) out.purpose = 'sale';
+
+  const typeRules = [
+    ['فيلا سكنية', /(فيلا|فيله|قسيمة|قسيمه|قسايم)/],
+    ['شاليه', /(شاليه|شالية)/],
+    ['عمارة استثمارية', /(عمارة|عماره|بناية|بنايه)/],
+    ['أرض فضاء', /(أرض|ارض)/],
+    ['دور كامل', /(دور كامل|دور أرضي|دور ارضي|دور اول|دور أول|دور ثاني)/],
+    ['شقة تمليك', /(شقة تمليك|شقه تمليك)/],
+    ['شقة للإيجار', /(شقة|شقه)/],
+    ['بيت حكومي', /(بيت|منزل)/]
+  ];
+  const t = typeRules.find(([, re]) => re.test(text));
+  if (t) out.type = t[0];
+
+  let area = AREAS.find(a => text.includes(a));
+  if (!area) area = text.match(/(?:في|بمنطقة|منطقة)\s+([؀-ۿ]{3,18})/)?.[1];
+  if (area) out.neighborhood = area.replace(/^ضاحية\s+/, '');
+
+  if (/(ر[أا]س\s*3|ثلاث شوارع|3 شوارع)/.test(text)) out.location_type = 'رأس 3 شوارع';
+  else if (/بطن\s*و\s*ظهر/.test(text)) out.location_type = 'بطن وظهر';
+  else if (/(زاوية|زاويه)/.test(text)) out.location_type = 'زاوية';
+  else if (/(شارع واحد|شارع\s*1)/.test(text)) out.location_type = 'شارع واحد';
+
+  const url = text.match(/https?:\/\/\S+/i);
+  if (url) out.paci_url = url[0];
+
+  const sqm = text.match(/(\d{2,5})\s*(?:م2|م²|متر|م(?![؀-ۿ]))/);
+  if (sqm) out.area = Number(sqm[1]);
+
+  const million = text.match(/(\d+(?:[.,]\d+)?)\s*مليون/);
+  const thousand = text.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:ألف|الف)/);
+  const direct = text.match(/(?:السعر|سعر|سوم|الميزانية|ميزانية|بحدود|ايجار|إيجار)\s*:?\s*(\d{3,7}(?:,\d{3})*)/);
+  if (million) out.price = Math.round(parseFloat(million[1].replace(',', '.')) * 1e6);
+  else if (thousand) out.price = Math.round(parseFloat(thousand[1].replace(',', '.')) * 1000);
+  else if (direct) out.price = Number(direct[1].replace(/,/g, ''));
+
+  if (/(3\s*وربع|ثلاث[ة]?\s*[أا]دوار\s*وربع)/.test(text)) out.floors = '٣ وربع دور';
+  else if (/(3\s*[أا]دوار|ثلاث[ة]?\s*[أا]دوار)/.test(text)) out.floors = '٣ أدوار';
+  else if (/(2\s*ونص|دورين\s*ونص)/.test(text)) out.floors = '٢ ونصف دور';
+  else if (/(دورين|2\s*[أا]دوار|2\s*دور)/.test(text)) out.floors = '٢ دور';
+  else if (/(دور\s*ونص|1\s*ونص)/.test(text)) out.floors = '١ ونصف دور';
+  else if (/(دور\s*واحد|1\s*دور)/.test(text)) out.floors = '١ دور';
+
+  if (/(بدون سرداب|لا يوجد سرداب|بلا سرداب)/.test(text)) out.basement = 'لا';
+  else if (/سرداب/.test(text)) out.basement = 'نعم';
+
+  if (/(كامل المنزل شقق|نظام شقق بالكامل|كل البيت شقق)/.test(text)) out.apt_system = 'كامل المنزل';
+  else if (/شقق/.test(text)) out.apt_system = 'فقط الأدوار العليا';
+
+  const park = text.match(/(\d{1,2})\s*(?:مواقف|موقف)/);
+  if (park && +park[1] >= 1 && +park[1] <= 15) out.parking = String(+park[1]);
+
+  const features = ['مصعد', 'ديوانية', 'ديوانيه', 'حمام سباحة', 'مسبح', 'ارتداد', 'حديقة', 'حوش ساقط', 'تشطيب جديد', 'سكن المالك', 'وثيقة حرة']
+    .filter(k => text.includes(k));
+  if (features.length) out.other_feature = features.slice(0, 3).join('، ');
+
+  const phone = text.match(/(?<!\d)(?:\+?965\s*)?([569]\d{7})(?!\d)/);
+  if (phone) out.contact_phone = '+965' + phone[1];
+
+  return out;
+}
+
+function parsePaste() {
+  const raw = $('paste-text').value.trim();
+  if (!raw) { toast('الصق النص أول'); return; }
+  const out = parseText(raw);
+  const map = {
+    purpose: 'f-purpose', type: 'f-type', neighborhood: 'f-neighborhood', paci_url: 'f-paci',
+    price: 'f-price', area: 'f-area', floors: 'f-floors', basement: 'f-basement',
+    apt_system: 'f-apt', parking: 'f-parking', other_feature: 'f-other', contact_phone: 'f-phone'
+  };
+  let n = 0;
+  for (const [k, id] of Object.entries(map)) {
+    if (out[k] != null && $(id)) { $(id).value = out[k]; n++; }
+  }
+  if (out.location_type) { setLocation(out.location_type); n++; }
+  if (!$('f-notes').value.trim()) $('f-notes').value = raw;
+  toast(n ? `عبّينا ${n} حقول. راجعها قبل الحفظ.` : 'ما لقينا بيانات واضحة في النص. عبّيها يدوي.');
+}
+
+window.__parseText = parseText; // used by tests
+</script>
+</body>
+</html>
