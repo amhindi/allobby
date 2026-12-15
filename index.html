@@ -10,22 +10,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* Black-and-white duet: black is the only action colour, white carries everything else,
-     soft grey fills inputs and chips. Every tappable control is a pill; surfaces are 16px. */
+  /* Dark, Apple-Wallet-like: black page, graphite cards, white is the only action colour.
+     Every control lives in one floating glass bar at the bottom. */
   :root {
-    --ink: #000000;
-    --body: #5e5e5e;
-    --mute: #afafaf;
-    --soft: #efefef;
-    --softer: #f3f3f3;
-    --pressed: #e2e2e2;
-    --paper: #ffffff;
+    color-scheme: dark;
+    --ink: #ffffff;
+    --body: #8e8e93;
+    --mute: #636366;
+    --soft: #1c1c1e;
+    --softer: #2c2c2e;
+    --pressed: #3a3a3c;
+    --paper: #000000;
     --pill: 999px;
-    --card: 16px;
-    --field: 8px;
+    --card: 24px;
+    --field: 14px;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { background: var(--softer); }
+  html, body { background: var(--paper); }
   body {
     font-family: "IBM Plex Sans Arabic", -apple-system, "SF Arabic", sans-serif;
     color: var(--ink); font-size: 16px; line-height: 1.5;
@@ -37,38 +38,44 @@
   .hidden { display: none !important; }
   .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 
-  .shell { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--paper); position: relative; padding-bottom: 96px; }
+  .shell { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--paper); position: relative; padding-bottom: 120px; }
 
-  /* Header: the black band */
-  header { background: var(--ink); color: var(--paper); padding: 12px 16px 14px; position: sticky; top: 0; z-index: 10; }
+  /* Header: logo only, scrolls away */
+  header { padding: calc(14px + env(safe-area-inset-top)) 20px 4px; }
   .brand { display: flex; align-items: center; justify-content: space-between; }
-  .logo-head { height: 44px; display: block; }
-  .logo-login { width: 220px; display: block; margin-bottom: 8px; }
-  .linkbtn { background: none; border: 0; color: var(--mute); font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 4px; }
-  .tabs { display: flex; gap: 8px; margin-top: 12px; }
-  .tab { background: none; border: 0; color: var(--mute); font-size: 16px; font-weight: 500; min-height: 40px; padding: 0 18px; border-radius: 36px; }
-  .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
-  .tab .count { font-weight: 400; margin-right: 6px; }
+  .logo-head { height: 40px; display: block; }
+  .logo-login { width: 200px; display: block; margin-bottom: 8px; }
+  .linkbtn { background: var(--soft); border: 0; color: var(--body); font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 14px; border-radius: var(--pill); }
 
-  /* List */
-  .list { padding: 8px 16px; }
-  .row { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--soft); background: none; border-top: 0; border-inline: 0; width: 100%; text-align: right; }
-  .thumb { width: 80px; height: 80px; flex-shrink: 0; border-radius: 12px; background: var(--soft); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--body); font-size: 13px; font-weight: 500; text-align: center; padding: 4px; }
+  /* Floating bar: tabs + new */
+  .dock { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0; max-width: 480px; margin: 0 auto; padding: 0 16px; display: flex; gap: 10px; align-items: center; z-index: 5; }
+  .dock::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 140px; background: linear-gradient(transparent, rgba(0,0,0,.92) 60%); pointer-events: none; z-index: -1; }
+  .tabs { flex: 1; display: flex; height: 58px; padding: 5px; border-radius: var(--pill); background: rgba(44,44,46,.7); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); }
+  .tab { flex: 1; background: none; border: 0; color: var(--body); font-size: 15px; font-weight: 600; border-radius: var(--pill); }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .tab .count { font-weight: 500; margin-right: 6px; }
+  .dock #new-btn { width: auto; flex: none; min-height: 58px; padding: 0 22px; font-size: 16px; font-weight: 700; box-shadow: 0 10px 40px rgba(255,255,255,.1); }
+
+  /* List: graphite cards */
+  .list { padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--soft); border: 0; width: 100%; text-align: right; }
+  .thumb { width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: linear-gradient(160deg, #48484a, #2c2c2e); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; padding: 4px; }
+  .thumb:has(img) { padding: 0; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-  .row-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row-sub { color: var(--body); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .price { font-size: 20px; font-weight: 700; line-height: 1.4; }
-  .price small { font-size: 13px; font-weight: 400; color: var(--body); }
-  .done-link { display: block; margin: 20px auto 0; background: var(--soft); border: 0; border-radius: var(--pill); min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 500; color: var(--body); }
-  .empty { text-align: center; padding: 64px 24px; color: var(--body); }
-  .empty strong { display: block; color: var(--ink); font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .row-body { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+  .row-title { grid-column: 1; font-weight: 600; font-size: 16px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row-sub { grid-column: 1; color: var(--body); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-body .price { grid-column: 2; grid-row: 1 / span 2; text-align: left; }
+  .price { font-size: 17px; font-weight: 700; line-height: 1.3; }
+  .price small { font-size: 12px; font-weight: 400; color: var(--body); }
+  .done-link { display: block; margin: 12px auto 0; background: var(--soft); border: 0; border-radius: var(--pill); min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 500; color: var(--body); }
+  .empty { text-align: center; padding: 72px 24px; color: var(--body); }
+  .empty strong { display: block; color: var(--ink); font-size: 22px; font-weight: 700; margin-bottom: 4px; }
 
   /* Buttons */
-  .dock { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--paper) 70%, transparent); z-index: 5; }
-  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px 20px; border-radius: var(--pill); border: 0; background: var(--ink); color: var(--paper); font-weight: 500; font-size: 18px; text-decoration: none; }
-  .btn:active { background: #282828; }
-  .btn.ghost { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 12px 20px; border-radius: var(--pill); border: 0; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 17px; text-decoration: none; }
+  .btn:active { background: #d1d1d6; }
+  .btn.ghost { background: var(--softer); color: var(--ink); }
   .btn.ghost:active { background: var(--pressed); }
   .btn.quiet { background: var(--soft); color: var(--ink); }
   .btn.quiet:active { background: var(--pressed); }
@@ -76,21 +83,22 @@
   .btn-row { display: flex; gap: 12px; }
 
   /* Form */
-  .form { padding: 16px; display: flex; flex-direction: column; gap: 28px; }
-  #save-btn { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 12px 0 var(--paper), 0 -10px 18px var(--paper); }
+  .form { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 28px; }
+  .form-bar { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 5px; border-radius: var(--pill); background: rgba(44,44,46,.7); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14), 0 -16px 30px var(--paper); }
+  .form-bar .btn { flex: 1; min-height: 50px; }
   .filled { box-shadow: inset 0 0 0 2px var(--ink); }
-  .form-head { display: flex; align-items: center; justify-content: space-between; }
-  .form-head h2 { font-size: 24px; font-weight: 700; line-height: 1.3; }
-  .back { background: var(--soft); border: 0; font-size: 14px; font-weight: 500; min-height: 40px; padding: 0 16px; border-radius: var(--pill); }
-  .paste { background: var(--soft); border-radius: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .paste h3 { font-size: 20px; font-weight: 700; }
+  .form-head h2 { font-size: 30px; font-weight: 700; line-height: 1.3; }
+  .back { background: none; border: 0; color: var(--ink); font-size: 16px; font-weight: 600; min-height: 50px; padding: 0 22px; border-radius: var(--pill); }
+  .back:active { background: var(--pressed); }
+  .paste { background: var(--soft); border-radius: var(--card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .paste h3 { font-size: 19px; font-weight: 700; }
   .paste p { font-size: 14px; color: var(--body); }
-  .paste textarea { background: var(--paper); }
+  .paste textarea { background: var(--softer); }
   fieldset { border: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   legend { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .full { grid-column: 1 / -1; }
-  label { display: block; font-size: 14px; font-weight: 500; color: var(--body); margin-bottom: 6px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--body); margin-bottom: 6px; }
   input, select, textarea { width: 100%; padding: 14px 16px; border: 0; border-radius: var(--field); background: var(--soft); font-size: 16px; }
   input::placeholder, textarea::placeholder { color: var(--mute); }
   input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
@@ -99,27 +107,26 @@
   .chip { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--pill); background: var(--soft); font-size: 14px; font-weight: 500; }
   .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .photo { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--soft); }
+  .photo { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--soft); }
   .photo img { width: 100%; height: 100%; object-fit: cover; }
-  .photo button { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: var(--pill); border: 0; background: var(--ink); color: var(--paper); font-size: 16px; line-height: 1; }
-  .add-photo { aspect-ratio: 1; border: 0; background: var(--soft); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--body); cursor: pointer; margin: 0; }
+  .photo button { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: var(--pill); border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 1; }
+  .add-photo { aspect-ratio: 1; border: 0; background: var(--soft); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--body); cursor: pointer; margin: 0; }
 
   /* Swipe cards */
-  .hint { font-size: 13px; color: var(--body); padding: 4px 0 2px; }
-  .swipe { position: relative; overflow: hidden; border-bottom: 1px solid var(--soft); }
-  .swipe .row { position: relative; z-index: 1; background: var(--paper); border-bottom: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .hint { font-size: 13px; color: var(--mute); padding: 0 4px; }
+  .swipe { position: relative; overflow: hidden; border-radius: var(--card); background: var(--softer); }
+  .swipe .row { position: relative; z-index: 1; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
   .acts { position: absolute; top: 0; bottom: 0; display: flex; }
   .acts-end { right: 0; }
   .acts-start { left: 0; }
-  .act { width: 92px; border: 0; background: var(--soft); color: var(--ink); font-size: 15px; font-weight: 500; }
-  .acts-start .act + .act { margin-left: 0; }
+  .act { width: 92px; border: 0; background: var(--softer); color: var(--ink); font-size: 15px; font-weight: 600; }
   .act-del { background: var(--ink); color: var(--paper); }
 
   /* Login */
-  .login { padding: 72px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .login { padding: calc(80px + env(safe-area-inset-top)) 24px 24px; display: flex; flex-direction: column; gap: 16px; }
   .login p { color: var(--body); font-size: 18px; }
 
-  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 20px; border-radius: var(--pill); font-size: 14px; font-weight: 500; z-index: 30; max-width: 90vw; text-align: center; box-shadow: rgba(0,0,0,.16) 0 2px 8px; }
+  .toast { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 20px; border-radius: var(--pill); font-size: 14px; font-weight: 600; z-index: 30; max-width: 90vw; text-align: center; }
 </style>
 </head>
 <body>
@@ -127,7 +134,7 @@
 
   <!-- Login -->
   <section id="view-login" class="login hidden">
-    <h1><img src="logo.png" alt="اللوبي العقاري" class="logo-login"></h1>
+    <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-login"></h1>
     <p>عروضك وطلباتك في مكان واحد، وتشاركها على الواتساب بضغطة.</p>
     <form id="login-form" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
       <div>
@@ -146,16 +153,16 @@
         <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-head"></h1>
         <button class="linkbtn" type="button" id="logout-btn">خروج</button>
       </div>
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" data-tab="offer">العروض<span class="count num" id="count-offer"></span></button>
-        <button class="tab" role="tab" data-tab="request">الطلبات<span class="count num" id="count-request"></span></button>
-      </div>
     </header>
 
     <main id="view-list" class="list"></main>
     <main id="view-form" class="hidden"></main>
 
     <div class="dock" id="dock">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="offer">العروض<span class="count num" id="count-offer"></span></button>
+        <button class="tab" role="tab" data-tab="request">الطلبات<span class="count num" id="count-request"></span></button>
+      </div>
       <button class="btn" type="button" id="new-btn"></button>
     </div>
   </div>
@@ -526,7 +533,6 @@ function openForm(item) {
   <form class="form" id="item-form" data-kind="${kind}">
     <div class="form-head">
       <h2>${item ? (isOffer ? 'تعديل العرض' : 'تعديل الطلب') : (isOffer ? 'عرض جديد' : 'طلب جديد')}</h2>
-      <button class="back" type="button" id="back-btn">رجوع</button>
     </div>
 
     <div class="paste">
@@ -601,7 +607,10 @@ function openForm(item) {
       </div>
     </fieldset>
 
-    <button class="btn" type="submit" id="save-btn">حفظ</button>
+    <div class="form-bar">
+      <button class="back" type="button" id="back-btn">رجوع</button>
+      <button class="btn" type="submit" id="save-btn">حفظ</button>
+    </div>
   </form>`;
 
   $('back-btn').addEventListener('click', () => history.back());
