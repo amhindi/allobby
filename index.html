@@ -502,7 +502,7 @@ function renderList() {
   const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها لليمين للواتساب، ولليسار عشان ${isOffer ? 'انباع أو عرض سعر' : 'خلص أو تكلم العميل'}.</p>`;
   $('view-list').innerHTML = hint + items.map(item => {
     const img = isOffer && item.images[0] && state.urls[item.images[0]];
-    const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
+    const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', isOffer && item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
     const perM = isOffer && pricePerMeter(item);
     const nMatch = !isOffer && !item.done ? matchesFor(item).length : 0;
     return `
@@ -610,6 +610,8 @@ function parkingText(n) {
   return n <= 10 ? `${n} مواقف` : `${n} موقف`;
 }
 function shareText(item) {
+  // A request carries no sekka/floors/basement/apartments/parking/extras, even an older one that still holds them.
+  if (item.kind === 'request') item = { ...item, sekka: null, floors: null, basement: null, apt_system: null, parking: null, other_feature: null };
   const join = parts => parts.filter(Boolean).join('، ');
   const sekka = item.sekka === 'مو على سكة' ? item.sekka : item.sekka ? `على ${item.sekka}` : '';
   const floors = item.floors ? westernDigits(item.floors) : '';
