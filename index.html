@@ -133,7 +133,7 @@
 
   /* Form */
   .form { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 22px; }
-  .form-bar { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 5px; border-radius: var(--pill); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px var(--glass-edge), 0 -16px 30px var(--paper); }
+  .form-bar { position: sticky; z-index: 5; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 5px; border-radius: var(--pill); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 .5px var(--glass-edge), 0 -16px 30px var(--paper); }
   .form-bar .btn { flex: 1; min-height: 50px; }
   .filled { box-shadow: inset 0 0 0 2px var(--ink); }
   .form-head h2 { font-size: 30px; font-weight: 700; line-height: 1.3; }
