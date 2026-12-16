@@ -181,7 +181,7 @@
   .acts-start { left: 0; }
   .act { width: 92px; border: 0; background: var(--softer); color: var(--ink); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   .act svg { width: 26px; height: 26px; }
-  .act-del { background: var(--ink); color: var(--paper); }
+  .act-offer { background: var(--ink); color: var(--paper); }
   .act-wa { background: #25d366; color: #fff; }
   .act-wa svg { width: 30px; height: 30px; }
   .swipe.is-done .row > * { opacity: .4; }
@@ -484,7 +484,7 @@ function renderList() {
     $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>`;
     return;
   }
-  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها لليمين للواتساب، ولليسار عشان ${isOffer ? 'انباع' : 'خلص'} أو حذف.</p>`;
+  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها لليمين للواتساب، ولليسار عشان ${isOffer ? 'انباع أو عرض سعر' : 'خلص'}.</p>`;
   $('view-list').innerHTML = hint + items.map(item => {
     const img = isOffer && item.images[0] && state.urls[item.images[0]];
     const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
@@ -494,7 +494,7 @@ function renderList() {
         <div class="acts acts-start"><button type="button" class="act act-wa" data-act="share" aria-label="شارك على الواتساب"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg></button></div>
         <div class="acts acts-end">
           <button type="button" class="act" data-act="done">${item.done ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7H9a5 5 0 0 0 0 10h7M15 7l-3-3M15 7l-3 3"/></svg> رجّعه` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${isOffer ? 'انباع' : 'خلص'}`}</button>
-          <button type="button" class="act act-del" data-act="delete" aria-label="حذف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          ${isOffer ? `<button type="button" class="act act-offer" data-act="offer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1"/></svg> عرض سعر</button>` : ''}
         </div>
         <div class="row" role="button" tabindex="0" aria-label="${esc(titleOf(item))}، اضغط للتعديل">
           ${isOffer ? `<div class="thumb">${img ? `<img src="${esc(img)}" alt="">` : esc(item.type || '')}</div>` : ''}
@@ -512,8 +512,8 @@ function renderList() {
 
 /* ---------- Swipe cards ----------
    Tap opens the edit form. Drag right (card moves right) shows the green WhatsApp button on the left edge;
-   drag left shows انباع/خلص and حذف on the right edge. One card open at a time. */
-const OPEN_END = 184, OPEN_START = 96;
+   drag left shows انباع + عرض سعر (offers) or خلص (requests) on the right edge. One card open at a time. */
+const ACT_W = 92, OPEN_START = 96;
 let openCard = null;
 
 function setOffset(card, x, animate) {
@@ -531,6 +531,7 @@ function closeOpenCard() {
 function bindSwipe(card) {
   const row = card.querySelector('.row');
   const item = findItem(Number(card.dataset.id));
+  const openEnd = ACT_W * (item.kind === 'offer' ? 2 : 1);
   let startX = 0, startY = 0, base = 0, dx = 0, dragging = false, moved = false;
 
   row.addEventListener('pointerdown', e => {
@@ -548,14 +549,14 @@ function bindSwipe(card) {
       if (openCard && openCard !== card) closeOpenCard();
     }
     dx = mx;
-    setOffset(card, Math.max(-OPEN_END - 30, Math.min(OPEN_START + 30, base + dx)), false);
+    setOffset(card, Math.max(-openEnd - 30, Math.min(OPEN_START + 30, base + dx)), false);
   });
   const end = () => {
     if (!dragging) return;
     dragging = false;
     if (!moved) return;
     const x = base + dx;
-    if (x < -OPEN_END / 2) { setOffset(card, -OPEN_END, true); openCard = card; }
+    if (x < -openEnd / 2) { setOffset(card, -openEnd, true); openCard = card; }
     else if (x > OPEN_START / 2) { setOffset(card, OPEN_START, true); openCard = card; }
     else { setOffset(card, 0, true); if (openCard === card) openCard = null; }
   };
@@ -571,7 +572,7 @@ function bindSwipe(card) {
     closeOpenCard();
     if (b.dataset.act === 'share') share(item);
     if (b.dataset.act === 'done') setDone(item, !item.done);
-    if (b.dataset.act === 'delete') removeItem(item);
+    if (b.dataset.act === 'offer') offerPrice(item);
   }));
 }
 
@@ -650,13 +651,18 @@ async function setDone(item, done) {
   loadItems();
 }
 
-async function removeItem(item) {
-  if (!confirm(item.kind === 'offer' ? 'تحذف هذا العرض؟' : 'تحذف هذا الطلب؟')) return;
-  const { error } = await sb.from('items').delete().eq('id', item.id);
-  if (error) { toast('ما انحذف: ' + error.message); return; }
-  if (item.images.length) await sb.storage.from('photos').remove(item.images);
-  toast('انحذف');
-  loadItems();
+// "عرض سعر": WhatsApp the owner saved on the offer, with a price the broker types.
+function offerPrice(item) {
+  const phone = String(item.contact_phone || '').replace(/\D/g, '');
+  if (!phone) { toast('ما سجّلت رقم المالك'); return; }
+  const price = Number(westernDigits(prompt('كم السعر المعروض؟ (بالدينار)') || '').replace(/[,،\s]/g, ''));
+  if (!price) return;
+  const text = [
+    `السلام عليكم${item.contact_name ? ' ' + item.contact_name : ''}،`,
+    `بخصوص ${titleOf(item)}.`,
+    `وصلني عرض سعر ${price.toLocaleString('en-US')} د.ك. هل يناسبك؟`
+  ].join('\n');
+  location.href = `https://wa.me/${phone.length === 8 ? '965' + phone : phone}?text=${encodeURIComponent(text)}`;
 }
 
 /* ---------- Form ---------- */
