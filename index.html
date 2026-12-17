@@ -1114,6 +1114,8 @@ function parseText(raw) {
     const re = new RegExp(`(^|[^${AR}])[بوف]?${normalizeArabic(a)}(?![${AR}])`, 'g');
     for (const m of rest.matchAll(re)) {
       if (/(طريق|طريج|خط|شارع|دائري|مقابل)\s*$/.test(rest.slice(Math.max(0, m.index - 8), m.index + 1))) continue;
+      // "جنوب السرة" is not an area (it groups الشهداء، حطين…): skip السرة there and take the area after it.
+      if (name === 'السرة' && /جنوب\s*$/.test(rest.slice(Math.max(0, m.index - 8), m.index + 1))) continue;
       found.push({ a: name, at: m.index });
       break;
     }
