@@ -201,6 +201,11 @@
   .login { padding: calc(80px + env(safe-area-inset-top)) 24px 24px; display: flex; flex-direction: column; gap: 16px; }
   .login p { color: var(--body); font-size: 18px; }
 
+  /* First-visit guide: the swipe buttons explained once, closed with X */
+  .guide { position: fixed; inset: 0; z-index: 40; background: #fff; display: flex; justify-content: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .guide img { width: 100%; height: 100%; max-width: 480px; object-fit: contain; }
+  .guide button { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 16px; width: 44px; height: 44px; border: 0; border-radius: var(--pill); background: #e5e5ea; color: #000; display: flex; align-items: center; justify-content: center; }
+  .guide button svg { width: 20px; height: 20px; }
   .toast { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 20px; border-radius: var(--pill); font-size: 14px; font-weight: 600; z-index: 30; max-width: 90vw; text-align: center; }
 </style>
 </head>
@@ -242,6 +247,10 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
+<div id="guide" class="guide hidden" role="dialog" aria-label="شرح الأزرار المخفية">
+  <img src="guide.png" alt="اضغط البطاقة للتعديل. اسحبها يمين للواتساب، ويسار عشان انباع أو عرض سعر في العروض، وخلص أو العميل في الطلبات.">
+  <button type="button" id="guide-close" aria-label="سكّر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
 
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
@@ -462,7 +471,14 @@ sb.auth.onAuthStateChange((_event, session) => {
   $('view-login').classList.add('hidden');
   $('demo-badge').classList.toggle('hidden', !state.demo);
   $('view-app').classList.remove('hidden');
+  if (!localStorage.getItem('guideSeen')) $('guide').classList.remove('hidden');
   loadItems();
+});
+
+// First visit only: closing the guide remembers it on this phone.
+$('guide-close').addEventListener('click', () => {
+  localStorage.setItem('guideSeen', '1');
+  $('guide').classList.add('hidden');
 });
 
 /* ---------- Data ---------- */
