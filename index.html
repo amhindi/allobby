@@ -78,6 +78,8 @@
   header { padding: calc(14px + env(safe-area-inset-top)) 20px 4px; }
   .brand { display: flex; align-items: center; justify-content: space-between; }
   .logo-head { height: 40px; display: block; }
+  .brand-start { display: flex; align-items: center; gap: 10px; }
+  .demo-badge { background: var(--ink); color: var(--paper); border-radius: var(--pill); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .logo-login { width: 200px; display: block; margin-bottom: 8px; }
   .logo-head, .logo-login { filter: var(--logo); }
   .icon-btn { width: 40px; height: 40px; border: 0; border-radius: var(--pill); background: var(--soft); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -215,7 +217,10 @@
   <div id="view-app" class="hidden">
     <header>
       <div class="brand">
-        <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-head"></h1>
+        <div class="brand-start">
+          <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-head"></h1>
+          <span class="demo-badge hidden" id="demo-badge">نسخة تجريبية</span>
+        </div>
         <button class="icon-btn" type="button" id="profile-btn" aria-label="حسابي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button>
       </div>
     </header>
@@ -454,6 +459,7 @@ sb.auth.onAuthStateChange((_event, session) => {
   state.user = user || { id: 'demo', email: '', user_metadata: {} };
   state.all = null;
   $('view-login').classList.add('hidden');
+  $('demo-badge').classList.toggle('hidden', !state.demo);
   $('view-app').classList.remove('hidden');
   loadItems();
 });
@@ -1015,7 +1021,7 @@ async function saveItem(e) {
     }
     if (state.demo) {
       if (state.editing) Object.assign(state.editing, row);
-      else state.all.unshift({ ...row, id: crypto.randomUUID(), done: false, created_at: new Date().toISOString() });
+      else state.all.unshift({ ...row, id: Date.now(), done: false, created_at: new Date().toISOString() });
     } else {
       const q = state.editing
         ? sb.from('items').update(row).eq('id', state.editing.id).select('id').single()
