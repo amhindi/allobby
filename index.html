@@ -1105,7 +1105,7 @@ function parseText(raw) {
   if (/سك[ةه]\s*(مسدود|مقفول)/.test(text)) out.sekka = 'سكة مسدودة';
   else if (/(سك[ةه]|سد)\s*(ناف[ذد]|مفتوح)/.test(text)) out.sekka = 'سكة نافذة';
 
-  // Known areas, matched in normalized text; longest first so "جنوب عبدالله المبارك" is not also read as "عبدالله المبارك".
+  // Known areas, matched in normalized text; longest first so "جنوب السرة" is not also read as "السرة".
   // A name right after "طريق/خط/شارع/مقابل" is a road or a landmark, not the property's area.
   // Company names ("شركة درة الفنطاس العقارية") often hold an area name: skip them.
   const found = [];
@@ -1114,8 +1114,8 @@ function parseText(raw) {
     const re = new RegExp(`(^|[^${AR}])[بوف]?${normalizeArabic(a)}(?![${AR}])`, 'g');
     for (const m of rest.matchAll(re)) {
       if (/(طريق|طريج|خط|شارع|دائري|مقابل)\s*$/.test(rest.slice(Math.max(0, m.index - 8), m.index + 1))) continue;
-      // "جنوب السرة" is a district grouping (الشهداء، حطين…), not السرة: skip a name right after جنوب/شمال/غرب/شرق.
-      if (/(جنوب|شمال|غرب|شرق)\s*$/.test(rest.slice(Math.max(0, m.index - 8), m.index + 1))) continue;
+      // "جنوب السرة" is not an area (it groups الشهداء، حطين…): skip السرة there and take the area after it.
+      if (name === 'السرة' && /جنوب\s*$/.test(rest.slice(Math.max(0, m.index - 8), m.index + 1))) continue;
       found.push({ a: name, at: m.index });
       break;
     }
