@@ -173,6 +173,12 @@
   .photo { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--soft); }
   .photo img { width: 100%; height: 100%; object-fit: cover; }
   .photo button { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: var(--pill); border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 1; }
+  /* Crop: pick the square part of a new photo */
+  .crop { position: fixed; inset: 0; z-index: 30; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 16px; }
+  .crop-frame { position: relative; width: min(100%, 448px); aspect-ratio: 1; overflow: hidden; border-radius: 16px; touch-action: none; cursor: grab; }
+  .crop-frame img { position: absolute; top: 0; left: 0; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+  .crop p { color: var(--body); font-size: 15px; }
+  .crop .form-bar { width: min(100%, 448px); }
   .add-photo { aspect-ratio: 1; border: 0; background: var(--soft); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--body); cursor: pointer; margin: 0; }
 
   /* Swipe cards */
@@ -314,7 +320,7 @@ const state = {
   items: { offer: [], request: [] },
   urls: {},            // storage path -> signed url
   editing: null,       // item being edited, or null for new
-  draftPhotos: [],     // [{ path }] existing or [{ file, url }] new
+  draftPhotos: [],     // [{ path }] existing or [{ blob, url }] new
   location: '',
   areas: [],           // areas picked in the open form
   shareFiles: {}       // item id -> { url, file } first photo ready for sharing
@@ -503,13 +509,11 @@ async function signPaths(paths) {
   (data || []).forEach(d => { if (d.signedUrl) state.urls[d.path] = d.signedUrl; });
 }
 
-async function compressImage(file) {
-  const bmp = await createImageBitmap(file);
-  // Center square crop, at most 1080px a side (~150-300 KB, enough for WhatsApp).
-  const side = Math.min(bmp.width, bmp.height);
+// Square crop of `side` px at (x, y) in the photo's pixels, at most 1080px a side (~150-300 KB, enough for WhatsApp).
+async function compressImage(bmp, x, y, side) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = Math.min(1080, side);
-  canvas.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+  canvas.width = canvas.height = Math.round(Math.min(1080, side));
+  canvas.getContext('2d').drawImage(bmp, x, y, side, side, 0, 0, canvas.width, canvas.height);
   return new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.8));
 }
 
@@ -974,6 +978,59 @@ function setSekka(val) {
   document.querySelectorAll('#f-sekka .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.val === val)));
 }
 
+// Full-screen square frame: the broker drags the photo (and pinches to zoom) to choose what shows, then تم. Resolves a JPEG blob, or null on back.
+async function cropPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const url = URL.createObjectURL(file);
+  const box = document.createElement('div');
+  box.className = 'crop';
+  box.innerHTML = `<div class="crop-frame"><img src="${url}" alt=""></div>
+    <p>اسحب الصورة وكبّرها بإصبعين</p>
+    <div class="form-bar"><button class="back" type="button" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="btn" type="button">تم</button></div>`;
+  document.body.append(box);
+  const frame = box.querySelector('.crop-frame');
+  const img = box.querySelector('img');
+  const size = frame.clientWidth;
+  const k = size / Math.min(bmp.width, bmp.height); // zoom 1 = the short side fills the frame
+  let z = 1, ox = (size - bmp.width * k) / 2, oy = (size - bmp.height * k) / 2;
+  const place = () => {
+    const w = bmp.width * k * z, h = bmp.height * k * z;
+    ox = Math.min(0, Math.max(size - w, ox));
+    oy = Math.min(0, Math.max(size - h, oy));
+    img.style.width = w + 'px'; img.style.height = h + 'px'; img.style.transform = `translate(${ox}px, ${oy}px)`;
+  };
+  place();
+  const pts = new Map();
+  let start = null;
+  const begin = () => {
+    const r = frame.getBoundingClientRect();
+    const [a, b] = [...pts.values()];
+    const mid = b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a;
+    start = { x: mid.x - r.left, y: mid.y - r.top, ox, oy, z, d: b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 };
+  };
+  frame.addEventListener('pointerdown', e => { frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin(); });
+  frame.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const r = frame.getBoundingClientRect();
+    const [a, b] = [...pts.values()];
+    const mid = b ? { x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top } : { x: a.x - r.left, y: a.y - r.top };
+    if (b && start.d) z = Math.min(4, Math.max(1, start.z * Math.hypot(a.x - b.x, a.y - b.y) / start.d));
+    // Keep the point that was under the fingers under them.
+    ox = mid.x - (start.x - start.ox) * z / start.z;
+    oy = mid.y - (start.y - start.oy) * z / start.z;
+    place();
+  });
+  const end = e => { pts.delete(e.pointerId); if (pts.size) begin(); };
+  frame.addEventListener('pointerup', end);
+  frame.addEventListener('pointercancel', end);
+  return new Promise(resolve => {
+    const done = blob => { box.remove(); URL.revokeObjectURL(url); resolve(blob); };
+    box.querySelector('.back').addEventListener('click', () => done(null));
+    box.querySelector('.btn').addEventListener('click', async () => done(await compressImage(bmp, -ox / (k * z), -oy / (k * z), size / (k * z))));
+  });
+}
+
 function renderPhotos() {
   const box = $('f-photos');
   if (!box) return;
@@ -984,9 +1041,12 @@ function renderPhotos() {
     state.draftPhotos.splice(Number(b.dataset.i), 1);
     renderPhotos();
   }));
-  $('f-files')?.addEventListener('change', e => {
+  $('f-files')?.addEventListener('change', async e => {
     const files = Array.from(e.target.files).slice(0, 8 - state.draftPhotos.length);
-    files.forEach(file => state.draftPhotos.push({ file, url: URL.createObjectURL(file) }));
+    for (const file of files) {
+      const blob = await cropPhoto(file);
+      if (blob) state.draftPhotos.push({ blob, url: URL.createObjectURL(blob) });
+    }
     renderPhotos();
   });
 }
@@ -1002,8 +1062,8 @@ async function saveItem(e) {
     const images = [];
     for (const p of state.draftPhotos) {
       if (p.path) { images.push(p.path); continue; }
-      const blob = await compressImage(p.file);
-      if (state.demo) { const url = URL.createObjectURL(blob); state.urls[url] = url; images.push(url); continue; }
+      if (state.demo) { state.urls[p.url] = p.url; images.push(p.url); continue; }
+      const blob = p.blob;
       const path = `${state.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
       const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
