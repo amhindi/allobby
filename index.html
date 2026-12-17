@@ -78,6 +78,8 @@
   header { padding: calc(14px + env(safe-area-inset-top)) 20px 4px; }
   .brand { display: flex; align-items: center; justify-content: space-between; }
   .logo-head { height: 40px; display: block; }
+  .brand-start { display: flex; align-items: center; gap: 10px; }
+  .demo-badge { background: var(--ink); color: var(--paper); border-radius: var(--pill); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .logo-login { width: 200px; display: block; margin-bottom: 8px; }
   .logo-head, .logo-login { filter: var(--logo); }
   .icon-btn { width: 40px; height: 40px; border: 0; border-radius: var(--pill); background: var(--soft); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -215,7 +217,10 @@
   <div id="view-app" class="hidden">
     <header>
       <div class="brand">
-        <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-head"></h1>
+        <div class="brand-start">
+          <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-head"></h1>
+          <span class="demo-badge hidden" id="demo-badge">نسخة تجريبية</span>
+        </div>
         <button class="icon-btn" type="button" id="profile-btn" aria-label="حسابي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button>
       </div>
     </header>
@@ -394,7 +399,7 @@ function openProfile() {
     <div class="menu">
       <button type="button" data-page="privacy">سياسة الخصوصية</button>
       <button type="button" data-page="terms">الشروط والأحكام</button>
-      <button type="button" class="danger" id="logout-btn">تسجيل الخروج</button>
+      ${state.demo ? '' : '<button type="button" class="danger" id="logout-btn">تسجيل الخروج</button>'}
     </div>
     <div class="form-bar">
       <button class="back" type="button" id="back-btn">رجوع</button>
@@ -413,7 +418,7 @@ function openProfile() {
     history.pushState({ page: b.dataset.page }, '');
     openPage(b.dataset.page);
   }));
-  $('logout-btn').addEventListener('click', () => { if (confirm('تسجّل خروج؟')) sb.auth.signOut(); });
+  $('logout-btn')?.addEventListener('click', () => { if (confirm('تسجّل خروج؟')) sb.auth.signOut(); });
 }
 
 function openPage(page) {
@@ -429,6 +434,13 @@ function openPage(page) {
 
 async function saveProfile(e) {
   e.preventDefault();
+  if (state.demo) {
+    state.user.user_metadata = { name: $('p-name').value.trim(), phone: $('p-phone').value.trim() };
+    state.dirty = false;
+    toast('انحفظ');
+    history.back();
+    return;
+  }
   const { data, error } = await sb.auth.updateUser({ data: { name: $('p-name').value.trim(), phone: $('p-phone').value.trim() } });
   if (error) { toast('ما انحفظ: ' + error.message); return; }
   state.user = data.user;
@@ -437,22 +449,30 @@ async function saveProfile(e) {
   history.back();
 }
 
+// Demo: with no login, anyone sees the sample account's items. Their changes stay in this page only.
 let authReady = false;
 sb.auth.onAuthStateChange((_event, session) => {
   const user = session?.user || null;
-  if (authReady && user?.id === state.user?.id) return;
+  if (authReady && (user?.id || 'demo') === state.user?.id) return;
   authReady = true;
-  state.user = user;
-  $('view-login').classList.toggle('hidden', !!user);
-  $('view-app').classList.toggle('hidden', !user);
-  if (user) loadItems();
+  state.demo = !user;
+  state.user = user || { id: 'demo', email: '', user_metadata: {} };
+  state.all = null;
+  $('view-login').classList.add('hidden');
+  $('demo-badge').classList.toggle('hidden', !state.demo);
+  $('view-app').classList.remove('hidden');
+  loadItems();
 });
 
 /* ---------- Data ---------- */
 async function loadItems() {
-  const { data, error } = await sb.from('items').select('*').order('created_at', { ascending: false });
-  if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
-  state.all = data;
+  if (!(state.demo && state.all)) {
+    const q = state.demo ? sb.rpc('demo_items') : sb.from('items').select('*');
+    const { data, error } = await q.order('created_at', { ascending: false });
+    if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
+    state.all = data;
+  }
+  const data = state.all;
   state.items.offer = data.filter(i => i.kind === 'offer');
   state.items.request = data.filter(i => i.kind === 'request');
   await signPaths(data.flatMap(i => i.images));
@@ -677,6 +697,7 @@ function share(item) {
 }
 
 async function setDone(item, done) {
+  if (state.demo) { item.done = done; toast(done ? 'تم. يظل باهت في القائمة.' : 'رجع'); loadItems(); return; }
   const { error } = await sb.from('items').update({ done }).eq('id', item.id);
   if (error) { toast('ما تغيّر: ' + error.message); return; }
   toast(done ? 'تم. يظل باهت في القائمة.' : 'رجع');
@@ -964,6 +985,7 @@ async function saveItem(e) {
     const images = [];
     for (const p of state.draftPhotos) {
       if (p.path) { images.push(p.path); continue; }
+      if (state.demo) { state.urls[p.url] = p.url; images.push(p.url); continue; }
       const blob = await compressImage(p.file);
       const path = `${state.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
       const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
@@ -997,14 +1019,19 @@ async function saveItem(e) {
       // Requests no longer have these fields: leave whatever an older request already holds untouched.
       for (const k of ['sekka', 'floors', 'basement', 'apt_system', 'parking', 'other_feature']) delete row[k];
     }
-    const q = state.editing
-      ? sb.from('items').update(row).eq('id', state.editing.id).select('id').single()
-      : sb.from('items').insert(row).select('id').single();
-    const { error } = await q;
-    if (error) throw error;
-    if (state.editing) {
-      const dropped = state.editing.images.filter(p => !images.includes(p));
-      if (dropped.length) await sb.storage.from('photos').remove(dropped);
+    if (state.demo) {
+      if (state.editing) Object.assign(state.editing, row);
+      else state.all.unshift({ ...row, id: Date.now(), done: false, created_at: new Date().toISOString() });
+    } else {
+      const q = state.editing
+        ? sb.from('items').update(row).eq('id', state.editing.id).select('id').single()
+        : sb.from('items').insert(row).select('id').single();
+      const { error } = await q;
+      if (error) throw error;
+      if (state.editing) {
+        const dropped = state.editing.images.filter(p => !images.includes(p));
+        if (dropped.length) await sb.storage.from('photos').remove(dropped);
+      }
     }
     state.tab = kind;
     state.dirty = false;
