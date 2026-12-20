@@ -152,6 +152,8 @@
   .paste .btn { min-height: 46px; font-size: 15px; }
   .paste textarea { background: var(--softer); }
   /* New offer flow: one question at a time */
+  .flow { padding-bottom: 100px; }
+  .flow .form-bar { position: fixed; left: 0; right: 0; max-width: 448px; margin: 0 auto; width: calc(100% - 32px); }
   .flow textarea#paste-text { min-height: 240px; border-radius: var(--card); line-height: 1.7; }
   .steps { display: flex; gap: 6px; }
   .steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--softer); }
@@ -987,12 +989,12 @@ const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const MUST_ASK = ['neighborhood', 'price', 'area', 'paci_url']; // asked when the text does not have them (with تخطّى)
 const n0 = x => Number(x).toLocaleString('en-US');
 const ASK = {
-  type: { sure: v => `النوع: ${v}؟`, chips: () => TYPES },
-  neighborhood: { sure: v => `المنطقة: ${v}؟`, missing: 'ما لقينا المنطقة. وين العقار؟' },
-  price: { sure: v => `السعر ${n0(v)} د.ك صح؟`, missing: 'ما لقينا السعر. كم السعر؟', unit: 'د.ك', hint: 'بالدينار، أو بالألف مثل 685' },
-  area: { sure: v => `المساحة ${n0(v)} م² صح؟`, missing: 'ما لقينا المساحة. كم المساحة؟', unit: 'م²' },
-  floors: { sure: v => `الأدوار: ${v}؟`, chips: () => FLOORS },
-  paci_url: { missing: 'ما لقينا رابط العنوان الآلي. عندك الرابط؟' }
+  type: { sure: v => `هل النوع ${v}؟`, chips: () => TYPES },
+  neighborhood: { sure: v => `هل المنطقة ${v}؟`, missing: 'لم نجد المنطقة. أين يقع العقار؟' },
+  price: { sure: v => `هل السعر ${n0(v)} د.ك صحيح؟`, missing: 'لم نجد السعر. كم السعر؟', unit: 'د.ك', hint: 'بالدينار، أو بالألف مثل 685' },
+  area: { sure: v => `هل المساحة ${n0(v)} م² صحيحة؟`, missing: 'لم نجد المساحة. كم المساحة؟', unit: 'م²' },
+  floors: { sure: v => `هل عدد الأدوار ${v}؟`, chips: () => FLOORS },
+  paci_url: { missing: 'لم نجد رابط العنوان الآلي. هل لديك الرابط؟' }
 };
 
 function openNewOffer() {
@@ -1010,13 +1012,13 @@ function flowScreen(html, bar) {
 function showPasteStep() {
   flowScreen(`<div class="form-head"><h2>عرض جديد</h2></div>
     <textarea id="paste-text" rows="9" placeholder="الصق نص العرض هنا. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف">${esc(state.flow.raw)}</textarea>
-    <p class="note">الصق نص العرض كامل، ونطلع البيانات منه.</p>`,
-    `<button class="back" type="button" id="back-btn" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="next-btn">التالي</button>`);
+    <p class="note">الصق نص العرض كاملاً، وسنستخرج البيانات منه.</p>`,
+    `<button class="back" type="button" id="back-btn" aria-label="رجوع">${BACK_SVG}</button><button class="btn ghost" type="button" id="quick-save">احفظ مباشرة</button><button class="btn" type="button" id="next-btn">التالي</button>`);
   $('back-btn').addEventListener('click', () => history.back());
   $('paste-text').addEventListener('input', () => { state.dirty = true; });
-  $('next-btn').addEventListener('click', () => {
+  const go = save => {
     const raw = $('paste-text').value.trim();
-    if (!raw) { toast('الصق النص أول'); return; }
+    if (!raw) { toast('الصق النص أولاً'); return; }
     const { _doubt: doubt = {}, ...v } = parseText(raw);
     if (v.neighborhood) v.neighborhood = v.neighborhood.split('، ')[0];
     state.dirty = true;
@@ -1028,8 +1030,10 @@ function showPasteStep() {
       ],
       i: 0
     };
-    nextQuestion();
-  });
+    if (save) saveFlow(); else nextQuestion();
+  };
+  $('next-btn').addEventListener('click', () => go(false));
+  $('quick-save').addEventListener('click', () => go(true));
 }
 
 function nextQuestion() {
@@ -1054,7 +1058,7 @@ function stepHead() {
 // The words the value came from, marked inside the pasted text.
 function sourceLine(key) {
   const w = state.flow.doubt[key];
-  if (Array.isArray(w)) return `<div class="src">بالنص: ${w.map(x => `<mark>${esc(x)}</mark>`).join(' و ')}</div>`;
+  if (Array.isArray(w)) return `<div class="src">في النص: ${w.map(x => `<mark>${esc(x)}</mark>`).join(' و ')}</div>`;
   if (typeof w !== 'string') return '';
   const raw = normalizeDigits(state.flow.raw);
   const at = raw.indexOf(w);
@@ -1072,7 +1076,7 @@ function showConfirm(q) {
   flowScreen(`${stepHead()}
     <div class="q"><div class="qk">سؤال ${f.i + 1} من ${f.queue.length}</div>
       <div class="qt">${esc(ASK[q.key].sure(f.v[q.key]))}</div>${sourceLine(q.key)}</div>`,
-    `<button class="btn ghost" type="button" id="no-btn">لا، عدّل</button><button class="btn" type="button" id="yes-btn">إيه صح</button>`);
+    `<button class="btn ghost" type="button" id="no-btn">لا، تعديل</button><button class="btn" type="button" id="yes-btn">نعم، صحيح</button>`);
   $('yes-btn').addEventListener('click', () => answer(q.key, f.v[q.key]));
   $('no-btn').addEventListener('click', () => showEditor(q));
 }
@@ -1093,11 +1097,11 @@ function showEditor(q) {
   }
   const pick = a.chips || q.key === 'neighborhood';
   flowScreen(`${stepHead()}
-    <div class="q"><div class="qk">${q.sure ? `سؤال ${f.i + 1} من ${f.queue.length}` : 'ناقص'}</div>
-      <div class="qt">${esc(q.sure ? a.sure(cur) : a.missing)}</div>${q.sure ? sourceLine(q.key) + `<div class="qk">${pick ? 'اختر الصح:' : 'اكتب الصح:'}</div>` : ''}${field}</div>`,
+    <div class="q"><div class="qk">${q.sure ? `سؤال ${f.i + 1} من ${f.queue.length}` : 'غير موجود'}</div>
+      <div class="qt">${esc(q.sure ? a.sure(cur) : a.missing)}</div>${q.sure ? sourceLine(q.key) + `<div class="qk">${pick ? 'اختر القيمة الصحيحة:' : 'اكتب القيمة الصحيحة:'}</div>` : ''}${field}</div>`,
     q.sure
       ? `<button class="back" type="button" id="q-back" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="ok-btn">تم</button>`
-      : `<button class="btn ghost" type="button" id="skip-btn">تخطّى</button><button class="btn" type="button" id="ok-btn">تم</button>`);
+      : `<button class="btn ghost" type="button" id="skip-btn">تجاوز</button><button class="btn" type="button" id="ok-btn">تم</button>`);
   let picked = cur;
   $('view-form').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
     picked = c.dataset.val;
@@ -1133,24 +1137,31 @@ function showSummary() {
     ['السكة', v.sekka],
     ['ميزة إضافية', v.other_feature],
     ['العنوان الآلي', v.paci_url && 'موجود'],
-    ['تلفون المالك', v.contact_phone]
+    ['هاتف المالك', v.contact_phone]
   ].filter(r => r[1]);
   flowScreen(`<div class="form-head"><h2>جاهز</h2></div>
-    <div class="sum">${rows.map(([k, x]) => `<div class="sr"><span>${k}</span><b${k === 'تلفون المالك' ? ' class="num"' : ''}>${esc(x)}</b></div>`).join('') || '<div class="sr"><span>ما لقينا بيانات</span></div>'}</div>
+    <div class="sum">${rows.map(([k, x]) => `<div class="sr"><span>${k}</span><b${k === 'هاتف المالك' ? ' class="num"' : ''}>${esc(x)}</b></div>`).join('') || '<div class="sr"><span>لم نجد بيانات</span></div>'}</div>
     <fieldset><legend>الصور</legend><div class="photos" id="f-photos"></div></fieldset>
-    <button type="button" class="link" id="edit-text">في شي غلط؟ عدّل النص</button>`,
+    <button type="button" class="link" id="edit-text">هل هناك خطأ؟ عدّل النص</button>`,
     `<button class="back" type="button" id="sum-back" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="save-btn">حفظ</button>`);
   renderPhotos();
   $('edit-text').addEventListener('click', showPasteStep);
   $('sum-back').addEventListener('click', showPasteStep);
-  $('save-btn').addEventListener('click', () => storeItem({
+  $('save-btn').addEventListener('click', saveFlow);
+}
+
+// Saves what the flow has now: answered questions, and the parser's values for the rest.
+function saveFlow() {
+  const v = state.flow.v;
+  if (!locationsFor(v.type).includes(v.location_type)) delete v.location_type;
+  storeItem({
     kind: 'offer', purpose: 'sale',
     type: v.type || null, neighborhood: v.neighborhood || null, location_type: v.location_type || null,
     sekka: v.sekka || null, paci_url: v.paci_url || null, share_paci: true,
     price: v.price || null, area: v.area || null, floors: v.floors || null, basement: v.basement || null,
     apt_system: v.apt_system || null, parking: v.parking || null, other_feature: v.other_feature || null,
     contact_name: null, contact_phone: v.contact_phone || null, notes: null, raw_text: state.flow.raw
-  }));
+  });
 }
 
 function renderAreas() {
@@ -1292,7 +1303,8 @@ async function saveItem(e) {
 // Uploads the new photos, then inserts (or updates the item being edited) and goes back to the list.
 async function storeItem(row) {
   const kind = row.kind;
-  const btn = $('save-btn');
+  const btn = $('save-btn') || $('quick-save'); // the paste screen's احفظ مباشرة
+  const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'جاري الحفظ...';
   try {
@@ -1329,7 +1341,7 @@ async function storeItem(row) {
   } catch (err) {
     toast('ما انحفظ: ' + (err.message || err));
     btn.disabled = false;
-    btn.textContent = 'حفظ';
+    btn.textContent = label;
   }
 }
 
