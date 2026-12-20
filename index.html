@@ -151,6 +151,28 @@
   .paste { background: var(--soft); border-radius: var(--card); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   .paste .btn { min-height: 46px; font-size: 15px; }
   .paste textarea { background: var(--softer); }
+  /* New offer flow: one question at a time */
+  .flow textarea#paste-text { min-height: 240px; border-radius: var(--card); line-height: 1.7; }
+  .steps { display: flex; gap: 6px; }
+  .steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--softer); }
+  .steps i.on { background: var(--ink); }
+  .q { background: var(--soft); border-radius: var(--card); padding: 22px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .qk { color: var(--body); font-size: 14px; font-weight: 500; }
+  .qt { font-size: 24px; font-weight: 700; line-height: 1.45; margin-top: -6px; }
+  .src { background: var(--softer); border-radius: var(--field); padding: 12px 14px; font-size: 14px; color: var(--body); line-height: 1.7; white-space: pre-line; }
+  .src mark { background: var(--ink); color: var(--paper); border-radius: 6px; padding: 0 4px; }
+  .q input { background: var(--softer); }
+  .q-num { position: relative; }
+  .q-num input { font-size: 22px; font-weight: 700; padding-left: 56px; }
+  .q-num span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--body); font-size: 15px; }
+  .q .chip { background: var(--softer); }
+  .q .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .sum { background: var(--soft); border-radius: var(--card); padding: 4px 18px; }
+  .sr { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 16px; }
+  .sr + .sr { box-shadow: inset 0 .5px 0 var(--softer); }
+  .sr span { color: var(--body); white-space: nowrap; }
+  .sr b { font-weight: 500; text-align: left; }
+  .link { background: none; border: 0; color: var(--body); font-size: 14px; text-decoration: underline; align-self: center; padding: 8px; }
   fieldset { border: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   legend { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -836,24 +858,30 @@ function openMatches(req) {
 /* ---------- Form ---------- */
 const opts = (list, val) => `<option value="">غير محدد</option>` + list.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('');
 
-function openForm(item) {
-  const kind = item ? item.kind : state.tab;
-  const isOffer = kind === 'offer';
-  const v = item || { images: [] };
+// Hides the list and its bar, and opens the form screen.
+function enterForm(item) {
   state.editing = item;
-  state.location = v.location_type || '';
-  state.sekka = v.sekka || '';
-  state.draftPhotos = (v.images || []).map(path => ({ path }));
-  state.areas = (v.neighborhood || '').split('، ').filter(Boolean);
-
   $('view-list').classList.add('hidden');
   $('dock').classList.add('hidden');
   document.querySelector('.tabs').classList.add('hidden');
   $('profile-btn').classList.add('hidden');
   state.dirty = false;
   history.pushState({ form: true }, '');
+  $('view-form').classList.remove('hidden');
+}
+
+function openForm(item) {
+  if (!item && state.tab === 'offer') return openNewOffer();
+  const kind = item ? item.kind : state.tab;
+  const isOffer = kind === 'offer';
+  const v = item || { images: [] };
+  state.location = v.location_type || '';
+  state.sekka = v.sekka || '';
+  state.draftPhotos = (v.images || []).map(path => ({ path }));
+  state.areas = (v.neighborhood || '').split('، ').filter(Boolean);
+
+  enterForm(item);
   const f = $('view-form');
-  f.classList.remove('hidden');
   f.innerHTML = `
   <form class="form" id="item-form" data-kind="${kind}">
     <div class="form-head">
@@ -952,6 +980,177 @@ function openForm(item) {
   $('item-form').addEventListener('submit', saveItem);
   if (isOffer) renderPhotos();
   scrollTo(0, 0);
+}
+
+/* ---------- New offer: paste only, then confirm what the parser is unsure of ---------- */
+const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const MUST_ASK = ['neighborhood', 'price', 'area', 'paci_url']; // asked when the text does not have them (with تخطّى)
+const n0 = x => Number(x).toLocaleString('en-US');
+const ASK = {
+  type: { sure: v => `النوع: ${v}؟`, chips: () => TYPES },
+  neighborhood: { sure: v => `المنطقة: ${v}؟`, missing: 'ما لقينا المنطقة. وين العقار؟' },
+  price: { sure: v => `السعر ${n0(v)} د.ك صح؟`, missing: 'ما لقينا السعر. كم السعر؟', unit: 'د.ك', hint: 'بالدينار، أو بالألف مثل 685' },
+  area: { sure: v => `المساحة ${n0(v)} م² صح؟`, missing: 'ما لقينا المساحة. كم المساحة؟', unit: 'م²' },
+  floors: { sure: v => `الأدوار: ${v}؟`, chips: () => FLOORS },
+  paci_url: { missing: 'ما لقينا رابط العنوان الآلي. عندك الرابط؟' }
+};
+
+function openNewOffer() {
+  state.draftPhotos = [];
+  state.flow = { raw: '' };
+  enterForm(null);
+  showPasteStep();
+}
+
+function flowScreen(html, bar) {
+  $('view-form').innerHTML = `<div class="form flow">${html}<div class="form-bar">${bar}</div></div>`;
+  scrollTo(0, 0);
+}
+
+function showPasteStep() {
+  flowScreen(`<div class="form-head"><h2>عرض جديد</h2></div>
+    <textarea id="paste-text" rows="9" placeholder="الصق نص العرض هنا. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف">${esc(state.flow.raw)}</textarea>
+    <p class="note">الصق نص العرض كامل، ونطلع البيانات منه.</p>`,
+    `<button class="back" type="button" id="back-btn" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="next-btn">التالي</button>`);
+  $('back-btn').addEventListener('click', () => history.back());
+  $('paste-text').addEventListener('input', () => { state.dirty = true; });
+  $('next-btn').addEventListener('click', () => {
+    const raw = $('paste-text').value.trim();
+    if (!raw) { toast('الصق النص أول'); return; }
+    const { _doubt: doubt = {}, ...v } = parseText(raw);
+    if (v.neighborhood) v.neighborhood = v.neighborhood.split('، ')[0];
+    state.dirty = true;
+    state.flow = {
+      raw, v, doubt,
+      queue: [
+        ...Object.keys(ASK).filter(k => doubt[k]).map(key => ({ key, sure: true })),
+        ...MUST_ASK.filter(k => v[k] == null).map(key => ({ key, sure: false }))
+      ],
+      i: 0
+    };
+    nextQuestion();
+  });
+}
+
+function nextQuestion() {
+  const f = state.flow;
+  if (f.i >= f.queue.length) return showSummary();
+  const q = f.queue[f.i];
+  if (q.sure) showConfirm(q); else showEditor(q);
+}
+
+function answer(key, value) {
+  const f = state.flow;
+  if (value == null || value === '') delete f.v[key]; else f.v[key] = value;
+  f.i++;
+  nextQuestion();
+}
+
+function stepHead() {
+  const f = state.flow;
+  return `<div class="steps">${f.queue.map((_, i) => `<i class="${i <= f.i ? 'on' : ''}"></i>`).join('')}</div>`;
+}
+
+// The words the value came from, marked inside the pasted text.
+function sourceLine(key) {
+  const w = state.flow.doubt[key];
+  if (Array.isArray(w)) return `<div class="src">بالنص: ${w.map(x => `<mark>${esc(x)}</mark>`).join(' و ')}</div>`;
+  if (typeof w !== 'string') return '';
+  const raw = normalizeDigits(state.flow.raw);
+  const at = raw.indexOf(w);
+  if (at < 0) return `<div class="src"><mark>${esc(w)}</mark></div>`;
+  // The line it is on; a long line is cut to a few words each side.
+  const start = raw.lastIndexOf('\n', at) + 1, end = (raw.indexOf('\n', at + w.length) + 1 || raw.length + 1) - 1;
+  let before = raw.slice(start, at), after = raw.slice(at + w.length, end);
+  if (before.length > 30) before = '… ' + before.slice(-30).replace(/^\S*\s/, '');
+  if (after.length > 30) after = after.slice(0, 30).replace(/\s\S*$/, '') + ' …';
+  return `<div class="src">${esc(before)}<mark>${esc(w)}</mark>${esc(after)}</div>`;
+}
+
+function showConfirm(q) {
+  const f = state.flow;
+  flowScreen(`${stepHead()}
+    <div class="q"><div class="qk">سؤال ${f.i + 1} من ${f.queue.length}</div>
+      <div class="qt">${esc(ASK[q.key].sure(f.v[q.key]))}</div>${sourceLine(q.key)}</div>`,
+    `<button class="btn ghost" type="button" id="no-btn">لا، عدّل</button><button class="btn" type="button" id="yes-btn">إيه صح</button>`);
+  $('yes-btn').addEventListener('click', () => answer(q.key, f.v[q.key]));
+  $('no-btn').addEventListener('click', () => showEditor(q));
+}
+
+function showEditor(q) {
+  const f = state.flow, a = ASK[q.key], cur = f.v[q.key];
+  let field;
+  if (a.chips) {
+    field = `<div class="chips">${a.chips().map(c => `<button type="button" class="chip" data-val="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>`;
+  } else if (q.key === 'neighborhood') {
+    const cands = Array.isArray(f.doubt.neighborhood) ? f.doubt.neighborhood : [];
+    field = (cands.length ? `<div class="chips">${cands.map(c => `<button type="button" class="chip" data-val="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>` : '')
+      + `<input id="q-input" list="area-list" autocomplete="off" placeholder="اكتب أو اختر المنطقة"><datalist id="area-list">${AREA_NAMES.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  } else if (q.key === 'paci_url') {
+    field = `<input id="q-input" type="url" dir="ltr" placeholder="https://kuwaitfinder.com/...">`;
+  } else {
+    field = `<div class="q-num"><input id="q-input" type="number" inputmode="numeric" min="0" step="any" dir="ltr" value="${esc(cur)}"><span>${a.unit}</span></div>${a.hint ? `<p class="note">${a.hint}</p>` : ''}`;
+  }
+  const pick = a.chips || q.key === 'neighborhood';
+  flowScreen(`${stepHead()}
+    <div class="q"><div class="qk">${q.sure ? `سؤال ${f.i + 1} من ${f.queue.length}` : 'ناقص'}</div>
+      <div class="qt">${esc(q.sure ? a.sure(cur) : a.missing)}</div>${q.sure ? sourceLine(q.key) + `<div class="qk">${pick ? 'اختر الصح:' : 'اكتب الصح:'}</div>` : ''}${field}</div>`,
+    q.sure
+      ? `<button class="back" type="button" id="q-back" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="ok-btn">تم</button>`
+      : `<button class="btn ghost" type="button" id="skip-btn">تخطّى</button><button class="btn" type="button" id="ok-btn">تم</button>`);
+  let picked = cur;
+  $('view-form').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    picked = c.dataset.val;
+    $('view-form').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === c)));
+    if ($('q-input')) $('q-input').value = '';
+  }));
+  $('q-back')?.addEventListener('click', () => showConfirm(q));
+  $('skip-btn')?.addEventListener('click', () => answer(q.key, null));
+  $('ok-btn').addEventListener('click', () => {
+    const typed = $('q-input')?.value.trim();
+    if (q.key === 'neighborhood' && typed) {
+      const name = AREA_NAMES.find(n => normalizeArabic(n) === normalizeArabic(typed));
+      if (!name) { toast('اختر المنطقة من القائمة'); return; }
+      return answer(q.key, name);
+    }
+    if (q.key === 'price') return answer(q.key, typed ? toPrice(typed) : null);
+    if (q.key === 'area') return answer(q.key, typed ? Number(typed) : null);
+    if (q.key === 'paci_url') return answer(q.key, typed || null);
+    answer(q.key, picked);
+  });
+}
+
+function showSummary() {
+  const v = state.flow.v;
+  if (!locationsFor(v.type).includes(v.location_type)) delete v.location_type;
+  const rows = [
+    ['العقار', [v.type, v.neighborhood, v.location_type].filter(Boolean).join(' · ')],
+    ['السعر', v.price && `${n0(v.price)} د.ك`],
+    ['المساحة', v.area && `${n0(v.area)} م²`],
+    ['الأدوار', [v.floors, v.basement === 'نعم' ? 'سرداب' : ''].filter(Boolean).join(' · ')],
+    ['نظام شقق', v.apt_system],
+    ['المواقف', v.parking],
+    ['السكة', v.sekka],
+    ['ميزة إضافية', v.other_feature],
+    ['العنوان الآلي', v.paci_url && 'موجود'],
+    ['تلفون المالك', v.contact_phone]
+  ].filter(r => r[1]);
+  flowScreen(`<div class="form-head"><h2>جاهز</h2></div>
+    <div class="sum">${rows.map(([k, x]) => `<div class="sr"><span>${k}</span><b${k === 'تلفون المالك' ? ' class="num"' : ''}>${esc(x)}</b></div>`).join('') || '<div class="sr"><span>ما لقينا بيانات</span></div>'}</div>
+    <fieldset><legend>الصور</legend><div class="photos" id="f-photos"></div></fieldset>
+    <button type="button" class="link" id="edit-text">في شي غلط؟ عدّل النص</button>`,
+    `<button class="back" type="button" id="sum-back" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="save-btn">حفظ</button>`);
+  renderPhotos();
+  $('edit-text').addEventListener('click', showPasteStep);
+  $('sum-back').addEventListener('click', showPasteStep);
+  $('save-btn').addEventListener('click', () => storeItem({
+    kind: 'offer', purpose: 'sale',
+    type: v.type || null, neighborhood: v.neighborhood || null, location_type: v.location_type || null,
+    sekka: v.sekka || null, paci_url: v.paci_url || null, share_paci: true,
+    price: v.price || null, area: v.area || null, floors: v.floors || null, basement: v.basement || null,
+    apt_system: v.apt_system || null, parking: v.parking || null, other_feature: v.other_feature || null,
+    contact_name: null, contact_phone: v.contact_phone || null, notes: null, raw_text: state.flow.raw
+  }));
 }
 
 function renderAreas() {
@@ -1061,6 +1260,38 @@ async function saveItem(e) {
   e.preventDefault();
   if ($('f-area-pick').value.trim()) { toast('اختر المنطقة من القائمة'); return; }
   const kind = e.target.dataset.kind;
+  const val = id => ($(id)?.value || '').trim() || null;
+  const row = {
+    kind,
+    purpose: 'sale',
+    type: val('f-type'),
+    neighborhood: state.areas.join('، ') || null,
+    location_type: state.location || null,
+    sekka: state.sekka || null,
+    paci_url: val('f-paci'),
+    share_paci: $('f-share-paci') ? $('f-share-paci').checked : true,
+    price: val('f-price'),
+    area: val('f-area'),
+    floors: val('f-floors'),
+    basement: val('f-basement'),
+    apt_system: val('f-apt'),
+    parking: val('f-parking'),
+    other_feature: val('f-other'),
+    contact_name: val('f-name'),
+    contact_phone: val('f-phone'),
+    notes: val('f-notes'),
+    raw_text: val('paste-text')
+  };
+  if (kind === 'request') {
+    // Requests no longer have these fields: leave whatever an older request already holds untouched.
+    for (const k of ['sekka', 'floors', 'basement', 'apt_system', 'parking', 'other_feature']) delete row[k];
+  }
+  await storeItem(row);
+}
+
+// Uploads the new photos, then inserts (or updates the item being edited) and goes back to the list.
+async function storeItem(row) {
+  const kind = row.kind;
   const btn = $('save-btn');
   btn.disabled = true;
   btn.textContent = 'جاري الحفظ...';
@@ -1075,33 +1306,7 @@ async function saveItem(e) {
       if (error) throw error;
       images.push(path);
     }
-    const val = id => ($(id)?.value || '').trim() || null;
-    const row = {
-      kind,
-      purpose: 'sale',
-      type: val('f-type'),
-      neighborhood: state.areas.join('، ') || null,
-      location_type: state.location || null,
-      sekka: state.sekka || null,
-      paci_url: val('f-paci'),
-      share_paci: $('f-share-paci') ? $('f-share-paci').checked : true,
-      price: val('f-price'),
-      area: val('f-area'),
-      floors: val('f-floors'),
-      basement: val('f-basement'),
-      apt_system: val('f-apt'),
-      parking: val('f-parking'),
-      other_feature: val('f-other'),
-      contact_name: val('f-name'),
-      contact_phone: val('f-phone'),
-      notes: val('f-notes'),
-      raw_text: val('paste-text'),
-      images
-    };
-    if (kind === 'request') {
-      // Requests no longer have these fields: leave whatever an older request already holds untouched.
-      for (const k of ['sekka', 'floors', 'basement', 'apt_system', 'parking', 'other_feature']) delete row[k];
-    }
+    row.images = images;
     if (state.demo) {
       if (state.editing) Object.assign(state.editing, row);
       else state.all.unshift({ ...row, id: Date.now(), done: false, created_at: new Date().toISOString() });
@@ -1152,6 +1357,8 @@ function parseText(raw) {
   const text = normalizeDigits(raw).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
   const norm = normalizeArabic(text);
   const out = {};
+  // Fields the new-offer flow should ask the broker to confirm: key -> the words they came from (or true).
+  const doubt = {};
 
   // Sale only. Types: بيت، أرض، شاليه. The type word that comes first wins.
   // Anything else (دور، شقة، عمارة) stays empty for the broker to pick.
@@ -1166,7 +1373,7 @@ function parseText(raw) {
     if (m && (!first || m.index < first.at)) first = { type, at: m.index, word: m[0] };
   }
   if (first) out.type = first.type;
-  else if (/(الخيران|بنيدر|النويصيب|الزور|الجليعه|الضباعيه|البحريه)/.test(norm)) out.type = 'شاليه';
+  else if ((doubt.type = true) && /(الخيران|بنيدر|النويصيب|الزور|الجليعه|الضباعيه|البحريه)/.test(norm)) out.type = 'شاليه';
 
   if (/سك[ةه]\s*(مسدود|مقفول)/.test(text)) out.sekka = 'سكة مسدودة';
   else if (/(سك[ةه]|سد)\s*(ناف[ذد]|مفتوح)/.test(text)) out.sekka = 'سكة نافذة';
@@ -1191,7 +1398,10 @@ function parseText(raw) {
   if (!areas.length && /(^|[^a-z])n\s?\d{1,2}(?!\d)|(^|\s)ان\s?\d{1,2}(?!\d)/i.test(norm)) areas = ['المطلاع'];
   if (!areas.length && /المرحله\s*(الاولي|الثانيه|الثالثه|الرابعه|الخامسه)/.test(norm)) areas = ['صباح الأحمد البحرية - الخيران'];
   // An offer is one property: keep the first area. A request can list several.
-  if (!(/مطلوب/.test(text) && !/للبيع/.test(text))) areas = areas.slice(0, 1);
+  if (!(/مطلوب/.test(text) && !/للبيع/.test(text))) {
+    if (new Set(areas).size > 1) doubt.neighborhood = [...new Set(areas)];
+    areas = areas.slice(0, 1);
+  }
   if (areas.length) out.neighborhood = [...new Set(areas)].join('، ');
 
   if (out.type === 'شاليه') {
@@ -1212,13 +1422,16 @@ function parseText(raw) {
   const NUMS = '(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
   const labelled = norm.match(new RegExp(`مساح(?:ه|ته|تها)(?:\\s*(?:الارض|كل ارض|كل قسيمه|البيت))?\\s*[:|/]?\\s*${NUMS}`));
   let sqm = labelled && Number(labelled[1].replace(/,/g, ''));
-  if (!(sqm >= 100)) {
-    sqm = null;
-    for (const m of text.matchAll(new RegExp(`${NUMS}\\s*(?:م2|م²|متر|م(?![${AR}]))`, 'g'))) {
-      const n = Number(m[1].replace(/,/g, ''));
-      if (n >= 100 && !/مسطح/.test(text.slice(Math.max(0, m.index - 15), m.index))) { sqm = n; break; }
-    }
+  const sizes = [];
+  for (const m of text.matchAll(new RegExp(`${NUMS}\\s*(?:م2|م²|متر|م(?![${AR}]))`, 'g'))) {
+    const n = Number(m[1].replace(/,/g, ''));
+    if (n >= 100 && !/مسطح/.test(text.slice(Math.max(0, m.index - 15), m.index))) sizes.push({ n, w: m[0] });
   }
+  if (!(sqm >= 100)) {
+    sqm = sizes[0] ? sizes[0].n : null;
+    if (sqm) doubt.area = sizes[0].w; // no "المساحة" before it
+  }
+  if (new Set(sizes.map(x => x.n).concat(sqm || [])).size > 1) doubt.area = labelled ? labelled[0] : sizes[0].w; // two different sizes
   if (sqm && sqm <= 100000) out.area = sqm;
 
   // Price: labelled asking price first (السعر/البيع/الحد), then مراجعة, then السوم (best bid so far),
@@ -1231,19 +1444,21 @@ function parseText(raw) {
     })
     .replace(/(مليونين|مليون)(?:\s*و\s*(\d{1,3})\s*(?:الف|ألف))?/g, (w, n, k) => ' ' + ((n === 'مليونين' ? 2e6 : 1e6) + (k ? k * 1000 : 0)) + ' ');
   const AMT = `\\(?(\\d{1,3}(?:,\\d{3})+|\\d{1,6}000|\\d{1,7}(?:\\.\\d+)?)(?!\\d)\\)?\\s*[*)]*\\s*(ألف|الف)?(?![${AR}])`;
+  let priceWords = null, priceSure = false;
   const priceAfter = label => {
     for (const m of pt.matchAll(new RegExp(`(?:^|[^${AR}])و?(?:${label})(?![${AR}])[^\\d\\n]{0,12}?${AMT}`, 'g'))) {
       const p = toPrice(m[1], m[2]);
-      if (p >= 10000) return p;
+      // Sure only when the amount says its own size: "ألف", or written in full.
+      if (p >= 10000) { priceWords = m[0].trim(); priceSure = !!m[2] || p === Number(m[1].replace(/,/g, '')); return p; }
     }
     return null;
   };
   const NOT_PRICE = /(مؤجر|موجر|مأجر|المدخول|مدخول|ايجار|قرض)[^\d]{0,12}$/;
-  let price = priceAfter('السعر|سعر البيع|سعر الارض|سعرها|بسعر|سعر|البيع|بيع|الحد|حد|المطلوب|الميزانيه|ميزانيه|بحدود')
-    || priceAfter('المراجعه|مراجعه') || priceAfter('السوم|سوم');
+  let price = priceAfter('السعر|سعر البيع|سعر الارض|سعرها|بسعر|سعر|البيع|بيع|الحد|حد|المطلوب|الميزانيه|ميزانيه|بحدود');
+  if (!price) { price = priceAfter('المراجعه|مراجعه') || priceAfter('السوم|سوم'); priceSure = false; }
   if (!price) {
     for (const m of pt.matchAll(new RegExp(`(\\d{1,3}(?:,\\d{3})+|\\d{1,4}(?:\\.\\d+)?)\\)?\\s*[*]*\\s*(?:الف|ألف)(?![${AR}])`, 'g'))) {
-      if (!NOT_PRICE.test(pt.slice(Math.max(0, m.index - 20), m.index))) { price = toPrice(m[1], 'الف'); break; }
+      if (!NOT_PRICE.test(pt.slice(Math.max(0, m.index - 20), m.index))) { price = toPrice(m[1], 'الف'); priceWords = m[0].trim(); break; }
     }
   }
   if (!price) {
@@ -1252,7 +1467,10 @@ function parseText(raw) {
     if (dk) price = Number(dk[1].replace(/,/g, ''));
     else if (big) price = Number(big[1]);
   }
-  if (price >= 10000) out.price = price;
+  if (price >= 10000) {
+    out.price = price;
+    if (!priceSure) doubt.price = priceWords || true;
+  }
 
   const D3 = '(?:3|ثلاث[ةه]?)\\s*(?:(?:[اأ]دوار|ادور|[اأ]داور|طوابق)\\s*)?';
   if (new RegExp(D3 + 'و\\s*ربع').test(text)) out.floors = '٣ وربع دور';
@@ -1262,11 +1480,14 @@ function parseText(raw) {
   else if (/(دورين|2\s*[أا]دوار|2\s*دور)/.test(text)) out.floors = '٢ دور';
   else if (/(دور\s*([اأ]رضي\s*)?و\s*(نص|نصف)|1\s*ونص)/.test(text)) out.floors = '١ ونصف دور';
   else if (/(دور\s*واحد|1\s*دور)/.test(text)) out.floors = '١ دور';
+  // Two different floor counts in one ad ("دورين" and "3 أدوار"): ask.
+  const fl = text.match(/دورين|(?:(?<!\d)[1-4]|ثلاث[ةه]?)\s*(?:[اأ]دوار|ادور|[اأ]داور|طوابق|دور)/g) || [];
+  if (new Set(fl.map(w => w.replace(/\s+/g, ''))).size > 1) doubt.floors = [...new Set(fl)];
 
   // "قسيمة" with a building on it is a house; no type word but floors given is a house too.
   if (out.type === 'أرض' && /قسيم|قسائم|قسايم/.test(first.word)
-    && (out.floors || /البيت|مؤجر|موجر|سكن المالك|مبني|سرداب|تشطيب/.test(norm))) out.type = 'بيت';
-  if (!out.type && out.floors) out.type = 'بيت';
+    && (out.floors || /البيت|مؤجر|موجر|سكن المالك|مبني|سرداب|تشطيب/.test(norm))) { out.type = 'بيت'; doubt.type = first.word.trim(); }
+  if (!out.type && out.floors) { out.type = 'بيت'; doubt.type = true; }
 
   if (/(بدون سرداب|لا يوجد سرداب|بلا سرداب)/.test(text)) out.basement = 'لا';
   else if (/سرداب/.test(text)) out.basement = 'نعم';
@@ -1284,6 +1505,8 @@ function parseText(raw) {
   const phone = text.match(/(?<!\d)(?:\+?965\s*)?([569]\d{7})(?!\d)/);
   if (phone) out.contact_phone = '+965' + phone[1];
 
+  for (const k in doubt) if (out[k] == null) delete doubt[k];
+  if (Object.keys(doubt).length) out._doubt = doubt;
   return out;
 }
 
