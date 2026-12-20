@@ -251,7 +251,7 @@
   <!-- Login -->
   <section id="view-login" class="login hidden">
     <h1><img src="logo-white.png" alt="اللوبي العقاري" class="logo-login"></h1>
-    <p>عروضك وطلباتك في مكان واحد، وتشاركها على الواتساب بضغطة.</p>
+    <p>عروضك وطلباتك في مكان واحد، تشاركها على الواتساب بضغطة واحدة.</p>
     <button class="btn" type="button" id="google-btn" style="margin-top:12px"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1 .7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>الدخول بحساب جوجل</button>
   </section>
 
@@ -284,8 +284,8 @@
 
 <div id="toast" class="toast hidden" role="status"></div>
 <div id="guide" class="guide hidden" role="dialog" aria-label="شرح الأزرار المخفية">
-  <img src="guide.png" alt="اضغط البطاقة للتعديل. اسحبها يمين للواتساب، ويسار عشان انباع أو عرض سعر في العروض، وخلص أو العميل في الطلبات.">
-  <button type="button" id="guide-close" aria-label="سكّر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <img src="guide.png" alt="اضغط البطاقة للتعديل. اسحبها يميناً للواتساب، ويساراً لـ: تم البيع أو عرض سعر في العروض، وانتهى أو العميل في الطلبات.">
+  <button type="button" id="guide-close" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <script type="module">
@@ -392,7 +392,7 @@ $('google-btn').addEventListener('click', async () => {
     provider: 'google',
     options: { redirectTo: location.origin + location.pathname }
   });
-  if (error) toast('ما قدرنا نفتح جوجل: ' + error.message);
+  if (error) toast('تعذّر فتح جوجل: ' + error.message);
 });
 
 /* ---------- Profile ----------
@@ -400,17 +400,17 @@ $('google-btn').addEventListener('click', async () => {
 const PRIVACY = '';
 const TERMS = `
 <h3>الاستخدام</h3>
-<p>اللوبي العقاري أداة للدلّال يحفظ فيها عروضه وطلباته ويشاركها على الواتساب. الأداة مجانية حالياً ومقدمة مثل ما هي.</p>
+<p>اللوبي العقاري أداة للدلّال يحفظ فيها عروضه وطلباته ويشاركها على الواتساب. الأداة مجانية حالياً ومقدّمة كما هي.</p>
 <h3>مسؤوليتك</h3>
-<p>أنت مسؤول عن صحة العروض والطلبات اللي تضيفها وتشاركها، وعن التزامك بالقوانين المعمول فيها في الكويت لتنظيم الوساطة العقارية.</p>
+<p>أنت مسؤول عن صحة العروض والطلبات التي تضيفها وتشاركها، وعن التزامك بالقوانين المعمول بها في الكويت لتنظيم الوساطة العقارية.</p>
 <h3>الممنوع</h3>
-<p>ما يصير تستخدم الأداة لعروض وهمية أو مضللة أو أي شي مخالف للقانون. ونقدر نوقف أي حساب يخالف هالشروط.</p>
+<p>لا يجوز استخدام الأداة لعروض وهمية أو مضللة أو لأي أمر مخالف للقانون، ويحق لنا إيقاف أي حساب يخالف هذه الشروط.</p>
 <h3>الصفقات</h3>
-<p>الأداة ما تدخل في أي صفقة أو اتفاق بينك وبين الملاك أو العملاء، وما نتحمل مسؤولية أي خلاف بينكم.</p>
+<p>لا تدخل الأداة في أي صفقة أو اتفاق بينك وبين الملاك أو العملاء، ولا نتحمل مسؤولية أي خلاف بينكم.</p>
 <h3>التغييرات</h3>
-<p>ممكن نعدل الأداة أو هالشروط مع الوقت، وإذا تغير شي مهم نبلغك.</p>
+<p>قد نعدّل الأداة أو هذه الشروط مع الوقت، وإذا تغيّر أمر مهم فسنبلغك.</p>
 <p class="note">آخر تحديث: 15 ديسمبر 2026</p>`;
-const THEMES = [['auto', 'حسب الجوال'], ['light', 'فاتح'], ['dark', 'غامق']];
+const THEMES = [['auto', 'حسب الهاتف'], ['light', 'فاتح'], ['dark', 'داكن']];
 
 function showOnly(id) {
   ['view-list', 'view-form', 'view-profile', 'view-matches'].forEach(v => $(v).classList.toggle('hidden', v !== id));
@@ -433,13 +433,13 @@ function openProfile() {
       <legend>بياناتي</legend>
       <div class="grid">
         <div class="full"><label for="p-name">الاسم</label><input id="p-name" value="${esc(meta.name)}" autocomplete="name"></div>
-        <div class="full"><label for="p-phone">رقم التلفون</label><input id="p-phone" type="tel" dir="ltr" value="${esc(meta.phone)}" placeholder="+965" autocomplete="tel">
-          <p class="note">اسمك ورقمك يطلعون آخر رسالة الواتساب لما تشارك.</p></div>
-        <div class="full"><label for="p-email">الإيميل</label><input id="p-email" dir="ltr" value="${esc(state.user.email)}" readonly></div>
+        <div class="full"><label for="p-phone">رقم الهاتف</label><input id="p-phone" type="tel" dir="ltr" value="${esc(meta.phone)}" placeholder="+965" autocomplete="tel">
+          <p class="note">يظهر اسمك ورقمك في آخر رسالة الواتساب عند المشاركة.</p></div>
+        <div class="full"><label for="p-email">البريد الإلكتروني</label><input id="p-email" dir="ltr" value="${esc(state.user.email)}" readonly></div>
       </div>
     </fieldset>
     <fieldset>
-      <legend>الثيم</legend>
+      <legend>المظهر</legend>
       <div class="chips" id="p-theme">${THEMES.map(([v, l]) => `<button type="button" class="chip" data-val="${v}" aria-pressed="${v === theme}">${l}</button>`).join('')}</div>
     </fieldset>
     <div class="menu">
@@ -464,7 +464,7 @@ function openProfile() {
     history.pushState({ page: b.dataset.page }, '');
     openPage(b.dataset.page);
   }));
-  $('logout-btn')?.addEventListener('click', () => { if (confirm('تسجّل خروج؟')) sb.auth.signOut(); });
+  $('logout-btn')?.addEventListener('click', () => { if (confirm('هل تريد تسجيل الخروج؟')) sb.auth.signOut(); });
 }
 
 function openPage(page) {
@@ -483,15 +483,15 @@ async function saveProfile(e) {
   if (state.demo) {
     state.user.user_metadata = { name: $('p-name').value.trim(), phone: $('p-phone').value.trim() };
     state.dirty = false;
-    toast('انحفظ');
+    toast('تم الحفظ');
     history.back();
     return;
   }
   const { data, error } = await sb.auth.updateUser({ data: { name: $('p-name').value.trim(), phone: $('p-phone').value.trim() } });
-  if (error) { toast('ما انحفظ: ' + error.message); return; }
+  if (error) { toast('لم يتم الحفظ: ' + error.message); return; }
   state.user = data.user;
   state.dirty = false;
-  toast('انحفظ');
+  toast('تم الحفظ');
   history.back();
 }
 
@@ -522,7 +522,7 @@ async function loadItems() {
   if (!(state.demo && state.all)) {
     const q = state.demo ? sb.rpc('demo_items') : sb.from('items').select('*');
     const { data, error } = await q.order('created_at', { ascending: false });
-    if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
+    if (error) { toast('تعذّر تحميل البيانات: ' + error.message); return; }
     state.all = data;
   }
   const data = state.all;
@@ -565,7 +565,7 @@ addEventListener('popstate', e => {
   const inForm = !$('view-form').classList.contains('hidden');
   const inProfile = !$('view-profile').classList.contains('hidden') && $('profile-form');
   const inMatches = !$('view-matches').classList.contains('hidden');
-  if ((inForm || inProfile) && state.dirty && !confirm('تطلع بدون حفظ؟ بيروح اللي كتبته.')) { history.pushState(inForm ? { form: true } : { profile: true }, ''); return; }
+  if ((inForm || inProfile) && state.dirty && !confirm('هل تريد الخروج دون حفظ؟ سيضيع ما كتبته.')) { history.pushState(inForm ? { form: true } : { profile: true }, ''); return; }
   if (e.state?.profile) openProfile();
   else if (inForm || inMatches || !$('view-profile').classList.contains('hidden')) showList();
 });
@@ -577,10 +577,10 @@ function renderList() {
 
   const items = state.items[state.tab];
   if (!items.length) {
-    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض للحين' : 'ما عندك طلبات للحين'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، ونعبّي لك الحقول.'}</div>`;
+    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'لا توجد عروض بعد' : 'لا توجد طلبات بعد'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، وسنعبّئ الحقول لك.'}</div>`;
     return;
   }
-  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها لليمين للواتساب، ولليسار عشان ${isOffer ? 'انباع أو عرض سعر' : 'خلص أو تكلم العميل'}.</p>`;
+  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها يميناً للواتساب، ويساراً لـ${isOffer ? ': تم البيع أو عرض سعر' : ': انتهى أو مراسلة العميل'}.</p>`;
   $('view-list').innerHTML = hint + items.map(item => {
     const img = isOffer && item.images[0] && state.urls[item.images[0]];
     const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', isOffer && item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
@@ -590,7 +590,7 @@ function renderList() {
       <div class="swipe${item.done ? ' is-done' : ''}" data-id="${item.id}">
         <div class="acts acts-start"><button type="button" class="act act-wa" data-act="share" aria-label="شارك على الواتساب"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg></button></div>
         <div class="acts acts-end">
-          <button type="button" class="act" data-act="done">${item.done ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7H9a5 5 0 0 0 0 10h7M15 7l-3-3M15 7l-3 3"/></svg> رجّعه` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${isOffer ? 'انباع' : 'خلص'}`}</button>
+          <button type="button" class="act" data-act="done">${item.done ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7H9a5 5 0 0 0 0 10h7M15 7l-3-3M15 7l-3 3"/></svg> استعادة` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ${isOffer ? 'تم البيع' : 'انتهى'}`}</button>
           ${!isOffer ? `<button type="button" class="act act-offer" data-act="client"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg> العميل</button>` : ''}
           ${isOffer ? `<button type="button" class="act act-offer" data-act="offer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1"/></svg> عرض سعر</button>` : ''}
         </div>
@@ -741,17 +741,17 @@ function share(item) {
     navigator.share({ files, text }).catch(err => {
       if (err.name !== 'AbortError') location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
     });
-    toast('نسخنا النص. لو ما ظهر مع الصورة، الصقه في الرسالة.');
+    toast('نسخنا النص. إذا لم يظهر مع الصورة فالصقه في الرسالة.');
     return;
   }
   location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 async function setDone(item, done) {
-  if (state.demo) { item.done = done; toast(done ? 'تم. يظل باهت في القائمة.' : 'رجع'); loadItems(); return; }
+  if (state.demo) { item.done = done; toast(done ? 'تم. سيظهر باهتاً في القائمة.' : 'تمت الاستعادة'); loadItems(); return; }
   const { error } = await sb.from('items').update({ done }).eq('id', item.id);
-  if (error) { toast('ما تغيّر: ' + error.message); return; }
-  toast(done ? 'تم. يظل باهت في القائمة.' : 'رجع');
+  if (error) { toast('لم يتغيّر: ' + error.message); return; }
+  toast(done ? 'تم. سيظهر باهتاً في القائمة.' : 'تمت الاستعادة');
   loadItems();
 }
 
@@ -764,13 +764,13 @@ function waNumber(item) {
 // Opens the client's WhatsApp chat (the number saved on the request), with no message typed for the broker.
 function contactClient(item) {
   const phone = waNumber(item);
-  if (!phone) { toast('ما سجّلت رقم العميل'); return; }
+  if (!phone) { toast('لم تسجّل رقم العميل'); return; }
   location.href = `https://wa.me/${phone}`;
 }
 
 function offerPrice(item) {
   const phone = waNumber(item);
-  if (!phone) { toast('ما سجّلت رقم المالك'); return; }
+  if (!phone) { toast('لم تسجّل رقم المالك'); return; }
   const price = Number(westernDigits(prompt('كم السعر المعروض؟ (بالدينار)') || '').replace(/[,،\s]/g, ''));
   if (!price) return;
   const text = [
@@ -842,8 +842,8 @@ function openMatches(req) {
   $('view-matches').innerHTML = `
   <div class="form">
     <div class="form-head"><h2>عروض تناسب الطلب</h2></div>
-    <p class="hint">${esc(titleOf(req))}${req.price ? ' · ' + esc(formatPrice(req)) : ''}. اضغط عرض عشان يوصل واتساب العميل مباشرة.</p>
-    <div class="matches">${cards || '<div class="empty"><strong>ما في عروض تناسب هالطلب</strong></div>'}</div>
+    <p class="hint">${esc(titleOf(req))}${req.price ? ' · ' + esc(formatPrice(req)) : ''}. اضغط عرضاً ليصل إلى واتساب العميل مباشرة.</p>
+    <div class="matches">${cards || '<div class="empty"><strong>لا توجد عروض تناسب هذا الطلب</strong></div>'}</div>
     <div class="form-bar"><button class="btn ghost" type="button" id="m-back">رجوع</button></div>
   </div>`;
   $('m-back').addEventListener('click', () => history.back());
@@ -851,7 +851,7 @@ function openMatches(req) {
   const clientPhone = waNumber(req);
   $('view-matches').querySelectorAll('.swipe').forEach(c => c.querySelector('.row').addEventListener('click', () => {
     const o = findItem(Number(c.dataset.id));
-    if (!clientPhone) { toast('ما سجّلت رقم العميل، نفتح المشاركة العادية'); share(o); return; }
+    if (!clientPhone) { toast('لم تسجّل رقم العميل، سنفتح المشاركة العادية'); share(o); return; }
     location.href = `https://wa.me/${clientPhone}?text=${encodeURIComponent(shareText(o))}`;
   }));
   if (!clientPhone) prepareShareFiles(list.map(m => m.item));
@@ -891,7 +891,7 @@ function openForm(item) {
     </div>
 
     <div class="paste">
-      <textarea id="paste-text" rows="3" placeholder="${isOffer ? 'الصق نص العرض هنا ونعبّي الحقول. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف' : 'الصق نص الطلب هنا ونعبّي الحقول. مثال: مطلوب بيت في الروضة أو قرطبة 400 متر الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
+      <textarea id="paste-text" rows="3" placeholder="${isOffer ? 'الصق نص العرض هنا وسنعبّئ الحقول. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف' : 'الصق نص الطلب هنا وسنعبّئ الحقول. مثال: مطلوب بيت في الروضة أو قرطبة 400 متر الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
       <button class="btn ghost" type="button" id="parse-btn">تعبئة تلقائية</button>
     </div>
 
@@ -947,7 +947,7 @@ function openForm(item) {
       <legend>${isOffer ? 'المالك' : 'العميل'}</legend>
       <div class="grid">
         <div><label for="f-name">الاسم</label><input id="f-name" value="${esc(v.contact_name)}"></div>
-        <div><label for="f-phone">التلفون</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
+        <div><label for="f-phone">الهاتف</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
         <div class="full"><label for="f-notes">ملاحظات</label><textarea id="f-notes" rows="2">${esc(v.notes)}</textarea></div>
       </div>
     </fieldset>
@@ -1251,7 +1251,7 @@ function renderPhotos() {
   const box = $('f-photos');
   if (!box) return;
   box.innerHTML = state.draftPhotos.map((p, i) => `
-    <div class="photo"><img src="${esc(p.url || state.urls[p.path] || '')}" alt=""><button type="button" data-i="${i}" aria-label="شيل الصورة">×</button></div>`).join('')
+    <div class="photo"><img src="${esc(p.url || state.urls[p.path] || '')}" alt=""><button type="button" data-i="${i}" aria-label="احذف الصورة">×</button></div>`).join('')
     + (state.draftPhotos.length < 8 ? `<label class="add-photo" aria-label="أضف صور">+<input type="file" accept="image/*" multiple hidden id="f-files"></label>` : '');
   box.querySelectorAll('.photo button').forEach(b => b.addEventListener('click', () => {
     state.draftPhotos.splice(Number(b.dataset.i), 1);
@@ -1335,11 +1335,11 @@ async function storeItem(row) {
     }
     state.tab = kind;
     state.dirty = false;
-    toast('انحفظ. اسحبه لليمين عشان تشاركه.');
+    toast('تم الحفظ. اسحبه يميناً لمشاركته.');
     await loadItems();
     showList();
   } catch (err) {
-    toast('ما انحفظ: ' + (err.message || err));
+    toast('لم يتم الحفظ: ' + (err.message || err));
     btn.disabled = false;
     btn.textContent = label;
   }
@@ -1524,7 +1524,7 @@ function parseText(raw) {
 
 function parsePaste() {
   const raw = $('paste-text').value.trim();
-  if (!raw) { toast('الصق النص أول'); return; }
+  if (!raw) { toast('الصق النص أولاً'); return; }
   const out = parseText(raw);
   const map = {
     type: 'f-type', paci_url: 'f-paci',
@@ -1546,7 +1546,7 @@ function parsePaste() {
   if (out.location_type && locationsFor($('f-type').value).includes(out.location_type)) { setLocation(out.location_type); n++; }
   if (out.sekka && $('f-sekka')) { setSekka(out.sekka); n++; }
   state.dirty = true;
-  toast(n ? `عبّينا ${n} حقول. راجعها قبل الحفظ.` : 'ما لقينا بيانات واضحة في النص. عبّيها يدوي.');
+  toast(n ? `عبّأنا ${n} حقول. راجعها قبل الحفظ.` : 'لم نجد بيانات واضحة في النص. عبّئها يدوياً.');
 }
 
 window.__parseText = parseText; // used by tests
