@@ -109,6 +109,7 @@
   .menu button:active { background: var(--pressed); }
   .menu .danger { color: var(--body); }
   .menu .danger::after { content: none; }
+  .del-link { align-self: center; border: 0; background: none; padding: 8px; color: #e5484d; font-size: 14px; }
   #p-email { color: var(--body); }
   .note { font-size: 13px; color: var(--mute); margin-top: 6px; }
   .legal { display: flex; flex-direction: column; gap: 14px; font-size: 16px; line-height: 1.8; }
@@ -534,8 +535,10 @@ async function loadItems() {
     state.all = data;
   }
   const data = state.all;
-  state.items.offer = data.filter(i => i.kind === 'offer');
-  state.items.request = data.filter(i => i.kind === 'request');
+  // Sold offers and finished requests go to the end of their list.
+  const byDone = (a, b) => a.done - b.done;
+  state.items.offer = data.filter(i => i.kind === 'offer').sort(byDone);
+  state.items.request = data.filter(i => i.kind === 'request').sort(byDone);
   await signPaths(data.flatMap(i => i.images));
   renderList();
 }
@@ -756,10 +759,10 @@ function share(item) {
 }
 
 async function setDone(item, done) {
-  if (state.demo) { item.done = done; toast(done ? 'تم. سيظهر باهتاً في القائمة.' : 'تمت الاستعادة'); loadItems(); return; }
+  if (state.demo) { item.done = done; toast(done ? 'تم. نقلناه إلى آخر القائمة.' : 'تمت الاستعادة'); loadItems(); return; }
   const { error } = await sb.from('items').update({ done }).eq('id', item.id);
   if (error) { toast('لم يتغيّر: ' + error.message); return; }
-  toast(done ? 'تم. سيظهر باهتاً في القائمة.' : 'تمت الاستعادة');
+  toast(done ? 'تم. نقلناه إلى آخر القائمة.' : 'تمت الاستعادة');
   loadItems();
 }
 
@@ -959,6 +962,7 @@ function openForm(item) {
         <div class="full"><label for="f-notes">ملاحظات</label><textarea id="f-notes" rows="2">${esc(v.notes)}</textarea></div>
       </div>
     </fieldset>
+    ${item ? `<button type="button" class="del-link" id="del-btn">${isOffer ? 'حذف العرض' : 'حذف الطلب'}</button>` : ''}
 
     <div class="form-bar">
       <button class="back" type="button" id="back-btn" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -988,6 +992,7 @@ function openForm(item) {
     if (v) { setSekka(state.sekka === v ? '' : v); state.dirty = true; }
   });
   $('item-form').addEventListener('submit', saveItem);
+  $('del-btn')?.addEventListener('click', () => deleteItem(item));
   if (isOffer) renderPhotos();
   scrollTo(0, 0);
 }
@@ -1351,6 +1356,23 @@ async function storeItem(row) {
     btn.disabled = false;
     btn.textContent = label;
   }
+}
+
+// Deletes the item and its photos for good, after the broker confirms.
+async function deleteItem(item) {
+  const isOffer = item.kind === 'offer';
+  if (!confirm(isOffer ? 'هل تريد حذف هذا العرض نهائياً؟ لا يمكن التراجع.' : 'هل تريد حذف هذا الطلب نهائياً؟ لا يمكن التراجع.')) return;
+  if (state.demo) {
+    state.all = state.all.filter(i => i !== item);
+  } else {
+    const { error } = await sb.from('items').delete().eq('id', item.id);
+    if (error) { toast('لم يُحذف: ' + error.message); return; }
+    if (item.images.length) await sb.storage.from('photos').remove(item.images);
+  }
+  state.dirty = false;
+  toast(isOffer ? 'تم حذف العرض' : 'تم حذف الطلب');
+  await loadItems();
+  showList();
 }
 
 /* ---------- Paste parser (from the earlier prototype, fixed and shared by offers and requests) ---------- */
