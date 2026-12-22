@@ -293,7 +293,7 @@
 
 <div id="toast" class="toast hidden" role="status"></div>
 <div id="guide" class="guide hidden" role="dialog" aria-label="شرح الأزرار المخفية">
-  <img src="guide.png" alt="اضغط البطاقة للتعديل. اسحبها يميناً للواتساب، ويساراً لـ: تم البيع أو عرض سعر في العروض، وانتهى أو العميل في الطلبات.">
+  <img src="guide.png" alt="اضغط البطاقة للتعديل. اسحبها يمين للواتساب، ويسار لـ: تم البيع أو عرض سعر في العروض، وانتهى أو العميل في الطلبات.">
   <button type="button" id="guide-close" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
@@ -401,7 +401,7 @@ $('google-btn').addEventListener('click', async () => {
     provider: 'google',
     options: { redirectTo: location.origin + location.pathname }
   });
-  if (error) toast('تعذّر فتح جوجل: ' + error.message);
+  if (error) toast('ما قدرنا نفتح جوجل: ' + error.message);
 });
 
 /* ---------- Profile ----------
@@ -419,7 +419,7 @@ const TERMS = `
 <h3>التغييرات</h3>
 <p>قد نعدّل الأداة أو هذه الشروط مع الوقت، وإذا تغيّر أمر مهم فسنبلغك.</p>
 <p class="note">آخر تحديث: 15 ديسمبر 2026</p>`;
-const THEMES = [['auto', 'حسب الهاتف'], ['light', 'فاتح'], ['dark', 'داكن']];
+const THEMES = [['auto', 'حسب الجوال'], ['light', 'فاتح'], ['dark', 'داكن']];
 
 function showOnly(id) {
   ['view-list', 'view-form', 'view-profile', 'view-matches'].forEach(v => $(v).classList.toggle('hidden', v !== id));
@@ -442,9 +442,9 @@ function openProfile() {
       <legend>بياناتي</legend>
       <div class="grid">
         <div class="full"><label for="p-name">الاسم</label><input id="p-name" value="${esc(meta.name)}" autocomplete="name"></div>
-        <div class="full"><label for="p-phone">رقم الهاتف</label><input id="p-phone" type="tel" dir="ltr" value="${esc(meta.phone)}" placeholder="+965" autocomplete="tel">
-          <p class="note">يظهر اسمك ورقمك في آخر رسالة الواتساب عند المشاركة.</p></div>
-        <div class="full"><label for="p-email">البريد الإلكتروني</label><input id="p-email" dir="ltr" value="${esc(state.user.email)}" readonly></div>
+        <div class="full"><label for="p-phone">رقم الجوال</label><input id="p-phone" type="tel" dir="ltr" value="${esc(meta.phone)}" placeholder="+965" autocomplete="tel">
+          <p class="note">اسمك ورقمك يظهرون آخر رسالة الواتساب لما تشارك.</p></div>
+        <div class="full"><label for="p-email">الإيميل</label><input id="p-email" dir="ltr" value="${esc(state.user.email)}" readonly></div>
       </div>
     </fieldset>
     <fieldset>
@@ -473,7 +473,7 @@ function openProfile() {
     history.pushState({ page: b.dataset.page }, '');
     openPage(b.dataset.page);
   }));
-  $('logout-btn')?.addEventListener('click', () => { if (confirm('هل تريد تسجيل الخروج؟')) sb.auth.signOut(); });
+  $('logout-btn')?.addEventListener('click', () => { if (confirm('تبي تسجّل خروج؟')) sb.auth.signOut(); });
 }
 
 function openPage(page) {
@@ -497,7 +497,7 @@ async function saveProfile(e) {
     return;
   }
   const { data, error } = await sb.auth.updateUser({ data: { name: $('p-name').value.trim(), phone: $('p-phone').value.trim() } });
-  if (error) { toast('لم يتم الحفظ: ' + error.message); return; }
+  if (error) { toast('ما انحفظ: ' + error.message); return; }
   state.user = data.user;
   state.dirty = false;
   toast('تم الحفظ');
@@ -531,7 +531,7 @@ async function loadItems() {
   if (!(state.demo && state.all)) {
     const q = state.demo ? sb.rpc('demo_items') : sb.from('items').select('*');
     const { data, error } = await q.order('created_at', { ascending: false });
-    if (error) { toast('تعذّر تحميل البيانات: ' + error.message); return; }
+    if (error) { toast('ما قدرنا نجيب البيانات: ' + error.message); return; }
     state.all = data;
   }
   const data = state.all;
@@ -576,7 +576,7 @@ addEventListener('popstate', e => {
   const inForm = !$('view-form').classList.contains('hidden');
   const inProfile = !$('view-profile').classList.contains('hidden') && $('profile-form');
   const inMatches = !$('view-matches').classList.contains('hidden');
-  if ((inForm || inProfile) && state.dirty && !confirm('هل تريد الخروج دون حفظ؟ سيضيع ما كتبته.')) { history.pushState(inForm ? { form: true } : { profile: true }, ''); return; }
+  if ((inForm || inProfile) && state.dirty && !confirm('تطلع بدون حفظ؟ بيضيع اللي كتبته.')) { history.pushState(inForm ? { form: true } : { profile: true }, ''); return; }
   if (e.state?.profile) openProfile();
   else if (inForm || inMatches || !$('view-profile').classList.contains('hidden')) showList();
 });
@@ -588,10 +588,10 @@ function renderList() {
 
   const items = state.items[state.tab];
   if (!items.length) {
-    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'لا توجد عروض بعد' : 'لا توجد طلبات بعد'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب، وسنعبّئ الحقول لك.'}</div>`;
+    $('view-list').innerHTML = `<div class="empty"><strong>${isOffer ? 'ما عندك عروض' : 'ما عندك طلبات'}</strong>${isOffer ? 'أضف أول عرض وشاركه على الواتساب.' : 'الصق نص أول طلب ونعبّي لك الحقول.'}</div>`;
     return;
   }
-  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها يميناً للواتساب، ويساراً لـ${isOffer ? ': تم البيع أو عرض سعر' : ': انتهى أو مراسلة العميل'}.</p>`;
+  const hint = `<p class="hint">اضغط البطاقة للتعديل. اسحبها يمين للواتساب، ويسار لـ${isOffer ? ': تم البيع أو عرض سعر' : ': انتهى أو مراسلة العميل'}.</p>`;
   $('view-list').innerHTML = hint + items.map(item => {
     const img = isOffer && item.images[0] && state.urls[item.images[0]];
     const sub = [item.location_type, item.area ? `${Number(item.area).toLocaleString('en-US')} م²` : '', isOffer && item.floors ? westernDigits(item.floors) : ''].filter(Boolean).join('، ');
@@ -752,17 +752,17 @@ function share(item) {
     navigator.share({ files, text }).catch(err => {
       if (err.name !== 'AbortError') location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
     });
-    toast('نسخنا النص. إذا لم يظهر مع الصورة فالصقه في الرسالة.');
+    toast('نسخنا النص. إذا ما ظهر مع الصورة الصقه في الرسالة.');
     return;
   }
   location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 async function setDone(item, done) {
-  if (state.demo) { item.done = done; toast(done ? 'تم. نقلناه إلى آخر القائمة.' : 'تمت الاستعادة'); loadItems(); return; }
+  if (state.demo) { item.done = done; toast(done ? 'تم. نقلناه إلى آخر القائمة.' : 'رجّعناه'); loadItems(); return; }
   const { error } = await sb.from('items').update({ done }).eq('id', item.id);
-  if (error) { toast('لم يتغيّر: ' + error.message); return; }
-  toast(done ? 'تم. نقلناه إلى آخر القائمة.' : 'تمت الاستعادة');
+  if (error) { toast('ما تغيّر: ' + error.message); return; }
+  toast(done ? 'تم. نقلناه إلى آخر القائمة.' : 'رجّعناه');
   loadItems();
 }
 
@@ -775,13 +775,13 @@ function waNumber(item) {
 // Opens the client's WhatsApp chat (the number saved on the request), with no message typed for the broker.
 function contactClient(item) {
   const phone = waNumber(item);
-  if (!phone) { toast('لم تسجّل رقم العميل'); return; }
+  if (!phone) { toast('ما سجّلت رقم العميل'); return; }
   location.href = `https://wa.me/${phone}`;
 }
 
 function offerPrice(item) {
   const phone = waNumber(item);
-  if (!phone) { toast('لم تسجّل رقم المالك'); return; }
+  if (!phone) { toast('ما سجّلت رقم المالك'); return; }
   const price = Number(westernDigits(prompt('كم السعر المعروض؟ (بالدينار)') || '').replace(/[,،\s]/g, ''));
   if (!price) return;
   const text = [
@@ -853,8 +853,8 @@ function openMatches(req) {
   $('view-matches').innerHTML = `
   <div class="form">
     <div class="form-head"><h2>عروض تناسب الطلب</h2></div>
-    <p class="hint">${esc(titleOf(req))}${req.price ? ' · ' + esc(formatPrice(req)) : ''}. اضغط عرضاً ليصل إلى واتساب العميل مباشرة.</p>
-    <div class="matches">${cards || '<div class="empty"><strong>لا توجد عروض تناسب هذا الطلب</strong></div>'}</div>
+    <p class="hint">${esc(titleOf(req))}${req.price ? ' · ' + esc(formatPrice(req)) : ''}. اضغط أي عرض ويوصل واتساب العميل مباشرة.</p>
+    <div class="matches">${cards || '<div class="empty"><strong>ما في عروض تناسب هذا الطلب</strong></div>'}</div>
     <div class="form-bar"><button class="btn ghost" type="button" id="m-back">رجوع</button></div>
   </div>`;
   $('m-back').addEventListener('click', () => history.back());
@@ -862,7 +862,7 @@ function openMatches(req) {
   const clientPhone = waNumber(req);
   $('view-matches').querySelectorAll('.swipe').forEach(c => c.querySelector('.row').addEventListener('click', () => {
     const o = findItem(Number(c.dataset.id));
-    if (!clientPhone) { toast('لم تسجّل رقم العميل، سنفتح المشاركة العادية'); share(o); return; }
+    if (!clientPhone) { toast('ما سجّلت رقم العميل، بنفتح المشاركة العادية'); share(o); return; }
     location.href = `https://wa.me/${clientPhone}?text=${encodeURIComponent(shareText(o))}`;
   }));
   if (!clientPhone) prepareShareFiles(list.map(m => m.item));
@@ -902,7 +902,7 @@ function openForm(item) {
     </div>
 
     <div class="paste">
-      <textarea id="paste-text" rows="3" placeholder="${isOffer ? 'الصق نص العرض هنا وسنعبّئ الحقول. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف' : 'الصق نص الطلب هنا وسنعبّئ الحقول. مثال: مطلوب بيت في الروضة أو قرطبة 400 متر الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
+      <textarea id="paste-text" rows="3" placeholder="${isOffer ? 'الصق نص العرض هنا ونعبّي الحقول. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف' : 'الصق نص الطلب هنا ونعبّي الحقول. مثال: مطلوب بيت في الروضة أو قرطبة 400 متر الميزانية 550 ألف'}">${esc(v.raw_text || '')}</textarea>
       <button class="btn ghost" type="button" id="parse-btn">تعبئة تلقائية</button>
     </div>
 
@@ -958,7 +958,7 @@ function openForm(item) {
       <legend>${isOffer ? 'المالك' : 'العميل'}</legend>
       <div class="grid">
         <div><label for="f-name">الاسم</label><input id="f-name" value="${esc(v.contact_name)}"></div>
-        <div><label for="f-phone">الهاتف</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
+        <div><label for="f-phone">رقم الجوال</label><input id="f-phone" type="tel" dir="ltr" value="${esc(v.contact_phone)}" placeholder="+965"></div>
         <div class="full"><label for="f-notes">ملاحظات</label><textarea id="f-notes" rows="2">${esc(v.notes)}</textarea></div>
       </div>
     </fieldset>
@@ -1002,12 +1002,12 @@ const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const MUST_ASK = ['neighborhood', 'price', 'area', 'paci_url']; // asked when the text does not have them (with تخطّى)
 const n0 = x => Number(x).toLocaleString('en-US');
 const ASK = {
-  type: { sure: v => `هل النوع ${v}؟`, chips: () => TYPES },
-  neighborhood: { sure: v => `هل المنطقة ${v}؟`, missing: 'لم نجد المنطقة. أين يقع العقار؟' },
-  price: { sure: v => `هل السعر ${n0(v)} د.ك صحيح؟`, missing: 'لم نجد السعر. كم السعر؟', unit: 'د.ك', hint: 'بالدينار، أو بالألف مثل 685' },
-  area: { sure: v => `هل المساحة ${n0(v)} م² صحيحة؟`, missing: 'لم نجد المساحة. كم المساحة؟', unit: 'م²' },
-  floors: { sure: v => `هل عدد الأدوار ${v}؟`, chips: () => FLOORS },
-  paci_url: { missing: 'لم نجد رابط العنوان الآلي. هل لديك الرابط؟' }
+  type: { sure: v => `النوع ${v}؟`, chips: () => TYPES },
+  neighborhood: { sure: v => `المنطقة ${v}؟`, missing: 'ما لقينا المنطقة. وين العقار؟' },
+  price: { sure: v => `السعر ${n0(v)} د.ك صحيح؟`, missing: 'ما لقينا السعر. كم السعر؟', unit: 'د.ك', hint: 'بالدينار، أو بالألف مثل 685' },
+  area: { sure: v => `المساحة ${n0(v)} م² صحيحة؟`, missing: 'ما لقينا المساحة. كم المساحة؟', unit: 'م²' },
+  floors: { sure: v => `عدد الأدوار ${v}؟`, chips: () => FLOORS },
+  paci_url: { missing: 'ما لقينا رابط العنوان الآلي. عندك الرابط؟' }
 };
 
 function openNewOffer() {
@@ -1025,7 +1025,7 @@ function flowScreen(html, bar) {
 function showPasteStep() {
   flowScreen(`<div class="form-head"><h2>عرض جديد</h2></div>
     <textarea id="paste-text" rows="9" placeholder="الصق نص العرض هنا. مثال: للبيع فيلا في قرطبة زاوية 500م السعر 685 ألف">${esc(state.flow.raw)}</textarea>
-    <p class="note">الصق نص العرض كاملاً، وسنستخرج البيانات منه.</p>`,
+    <p class="note">الصق نص العرض كامل، ونطلّع البيانات منه.</p>`,
     `<button class="back" type="button" id="back-btn" aria-label="رجوع">${BACK_SVG}</button><button class="btn ghost" type="button" id="quick-save">احفظ مباشرة</button><button class="btn" type="button" id="next-btn">التالي</button>`);
   $('back-btn').addEventListener('click', () => history.back());
   $('paste-text').addEventListener('input', () => { state.dirty = true; });
@@ -1089,7 +1089,7 @@ function showConfirm(q) {
   flowScreen(`${stepHead()}
     <div class="q"><div class="qk">سؤال ${f.i + 1} من ${f.queue.length}</div>
       <div class="qt">${esc(ASK[q.key].sure(f.v[q.key]))}</div>${sourceLine(q.key)}</div>`,
-    `<button class="btn ghost" type="button" id="no-btn">لا، تعديل</button><button class="btn" type="button" id="yes-btn">نعم، صحيح</button>`);
+    `<button class="btn ghost" type="button" id="no-btn">لا، عدّل</button><button class="btn" type="button" id="yes-btn">نعم، صحيح</button>`);
   $('yes-btn').addEventListener('click', () => answer(q.key, f.v[q.key]));
   $('no-btn').addEventListener('click', () => showEditor(q));
 }
@@ -1110,11 +1110,11 @@ function showEditor(q) {
   }
   const pick = a.chips || q.key === 'neighborhood';
   flowScreen(`${stepHead()}
-    <div class="q"><div class="qk">${q.sure ? `سؤال ${f.i + 1} من ${f.queue.length}` : 'غير موجود'}</div>
-      <div class="qt">${esc(q.sure ? a.sure(cur) : a.missing)}</div>${q.sure ? sourceLine(q.key) + `<div class="qk">${pick ? 'اختر القيمة الصحيحة:' : 'اكتب القيمة الصحيحة:'}</div>` : ''}${field}</div>`,
+    <div class="q"><div class="qk">${q.sure ? `سؤال ${f.i + 1} من ${f.queue.length}` : 'ناقص'}</div>
+      <div class="qt">${esc(q.sure ? a.sure(cur) : a.missing)}</div>${q.sure ? sourceLine(q.key) + `<div class="qk">${pick ? 'اختر الصحيح:' : 'اكتب الصحيح:'}</div>` : ''}${field}</div>`,
     q.sure
       ? `<button class="back" type="button" id="q-back" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="ok-btn">تم</button>`
-      : `<button class="btn ghost" type="button" id="skip-btn">تجاوز</button><button class="btn" type="button" id="ok-btn">تم</button>`);
+      : `<button class="btn ghost" type="button" id="skip-btn">تخطّي</button><button class="btn" type="button" id="ok-btn">تم</button>`);
   let picked = cur;
   $('view-form').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
     picked = c.dataset.val;
@@ -1150,12 +1150,12 @@ function showSummary() {
     ['السكة', v.sekka],
     ['ميزة إضافية', v.other_feature],
     ['العنوان الآلي', v.paci_url && 'موجود'],
-    ['هاتف المالك', v.contact_phone]
+    ['رقم المالك', v.contact_phone]
   ].filter(r => r[1]);
   flowScreen(`<div class="form-head"><h2>جاهز</h2></div>
-    <div class="sum">${rows.map(([k, x]) => `<div class="sr"><span>${k}</span><b${k === 'هاتف المالك' ? ' class="num"' : ''}>${esc(x)}</b></div>`).join('') || '<div class="sr"><span>لم نجد بيانات</span></div>'}</div>
+    <div class="sum">${rows.map(([k, x]) => `<div class="sr"><span>${k}</span><b${k === 'رقم المالك' ? ' class="num"' : ''}>${esc(x)}</b></div>`).join('') || '<div class="sr"><span>ما لقينا بيانات</span></div>'}</div>
     <fieldset><legend>الصور</legend><div class="photos" id="f-photos"></div></fieldset>
-    <button type="button" class="link" id="edit-text">هل هناك خطأ؟ عدّل النص</button>`,
+    <button type="button" class="link" id="edit-text">في خطأ؟ عدّل النص</button>`,
     `<button class="back" type="button" id="sum-back" aria-label="رجوع">${BACK_SVG}</button><button class="btn" type="button" id="save-btn">حفظ</button>`);
   renderPhotos();
   $('edit-text').addEventListener('click', showPasteStep);
@@ -1348,11 +1348,11 @@ async function storeItem(row) {
     }
     state.tab = kind;
     state.dirty = false;
-    toast('تم الحفظ. اسحبه يميناً لمشاركته.');
+    toast('تم الحفظ. اسحبه يمين عشان تشاركه.');
     await loadItems();
     showList();
   } catch (err) {
-    toast('لم يتم الحفظ: ' + (err.message || err));
+    toast('ما انحفظ: ' + (err.message || err));
     btn.disabled = false;
     btn.textContent = label;
   }
@@ -1361,12 +1361,12 @@ async function storeItem(row) {
 // Deletes the item and its photos for good, after the broker confirms.
 async function deleteItem(item) {
   const isOffer = item.kind === 'offer';
-  if (!confirm(isOffer ? 'هل تريد حذف هذا العرض نهائياً؟ لا يمكن التراجع.' : 'هل تريد حذف هذا الطلب نهائياً؟ لا يمكن التراجع.')) return;
+  if (!confirm(isOffer ? 'تبي تحذف هذا العرض نهائياً؟ ما تقدر ترجّعه.' : 'تبي تحذف هذا الطلب نهائياً؟ ما تقدر ترجّعه.')) return;
   if (state.demo) {
     state.all = state.all.filter(i => i !== item);
   } else {
     const { error } = await sb.from('items').delete().eq('id', item.id);
-    if (error) { toast('لم يُحذف: ' + error.message); return; }
+    if (error) { toast('ما انحذف: ' + error.message); return; }
     if (item.images.length) await sb.storage.from('photos').remove(item.images);
   }
   state.dirty = false;
@@ -1576,7 +1576,7 @@ function parsePaste() {
   if (out.location_type && locationsFor($('f-type').value).includes(out.location_type)) { setLocation(out.location_type); n++; }
   if (out.sekka && $('f-sekka')) { setSekka(out.sekka); n++; }
   state.dirty = true;
-  toast(n ? `عبّأنا ${n} حقول. راجعها قبل الحفظ.` : 'لم نجد بيانات واضحة في النص. عبّئها يدوياً.');
+  toast(n ? `عبّينا ${n} حقول. راجعها قبل الحفظ.` : 'ما لقينا بيانات واضحة في النص. عبّيها يدوي.');
 }
 
 window.__parseText = parseText; // used by tests
